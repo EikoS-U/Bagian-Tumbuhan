@@ -1,0 +1,3746 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BIO-PLANT 3D: Arsitektur, Jaringan & Fisiologi Tumbuhan</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            botanical: {
+              950: '#0b120f',
+              900: '#0e1713',
+              850: '#121d18',
+              800: '#15221c',
+              700: '#1d3027',
+              600: '#274236',
+            },
+            ivory: '#f1f5f2',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #15221c 0%, #0e1713 100%);
+      color: #f1f5f2;
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Custom Scrollbar for side info panels */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(14, 23, 19, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(52, 211, 153, 0.28);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(52, 211, 153, 0.5);
+    }
+
+    /* Glass Panel Styling */
+    .glass-panel {
+      background: rgba(22, 36, 30, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(110, 231, 183, 0.14);
+      box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.55);
+    }
+
+    .glass-pill {
+      background: rgba(18, 30, 25, 0.85);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(167, 243, 208, 0.15);
+    }
+
+    /* Mandatory Footer Gradient Text */
+    .footer-signature {
+      background: linear-gradient(90deg, rgba(220, 110, 110, 0.62), rgba(100, 165, 230, 0.62), rgba(105, 200, 135, 0.62));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: transparent;
+    }
+
+    /* Smooth button transitions */
+    .btn-interactive {
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .btn-interactive:active {
+      transform: scale(0.97);
+    }
+
+    /* Canvas Container */
+    #viewport-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden bg-botanical-900 text-ivory">
+
+  <!-- TOP NAVIGATION BAR (5 Clean Module Tabs) -->
+  <header class="z-30 shrink-0 px-3 sm:px-5 pt-2.5 pb-2 border-b border-emerald-500/15 bg-[#0e1713]/90 backdrop-blur-md">
+    <div class="max-w-[1600px] mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+      <!-- Brand Title -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500/30 to-teal-600/20 border border-emerald-400/30 flex items-center justify-center shadow-inner">
+            <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 21V11m0 0C12 7 8.5 4 4 4c0 4.5 3 7 8 7zm0 0c0-4 3.5-7 8-7 0 4.5-3 7-8 7z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-sm sm:text-base font-bold tracking-tight text-ivory leading-tight">
+              BIO-PLANT <span class="text-emerald-400">3D</span>
+            </h1>
+            <p class="text-[10px] sm:text-[11px] text-emerald-200/60 leading-none">
+              Arsitektur, Jaringan &amp; Fisiologi Tumbuhan
+            </p>
+          </div>
+        </div>
+
+        <!-- Global Label Toggle & Reset 3D View (Quick Access on Mobile/Desktop) -->
+        <div class="flex items-center gap-1.5 lg:hidden">
+          <button id="btn-toggle-labels-mobile" onclick="app.toggleLabels()" class="btn-interactive px-2.5 py-1.5 rounded-lg glass-pill text-xs font-medium text-emerald-200 hover:border-emerald-400/40 flex items-center gap-1.5" title="Tampilkan/Sembunyikan Label">
+            <span class="w-2 h-2 rounded-full bg-emerald-400" id="label-dot-mobile"></span>
+            <span>Label</span>
+          </button>
+          <button id="btn-reset-cam-mobile" onclick="app.resetCamera()" class="btn-interactive px-2.5 py-1.5 rounded-lg glass-pill text-xs font-medium text-ivory/80 hover:text-ivory hover:border-emerald-400/40" title="Reset Sudut Pandang 3D">
+            Reset 3D
+          </button>
+        </div>
+      </div>
+
+      <!-- 5 Main Module Tabs -->
+      <nav id="module-tabs" class="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:pb-0 no-scrollbar" aria-label="Modul Pembelajaran">
+        <!-- Populated dynamically by JS -->
+      </nav>
+
+      <!-- Desktop Essential Global Controls -->
+      <div class="hidden lg:flex items-center gap-2 shrink-0">
+        <button id="btn-toggle-labels" onclick="app.toggleLabels()" class="btn-interactive px-3 py-1.5 rounded-xl glass-pill text-xs font-medium text-emerald-100 hover:border-emerald-400/40 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 transition-opacity" id="label-dot"></span>
+          <span id="label-toggle-text">Label: Aktif</span>
+        </button>
+        <button id="btn-reset-cam" onclick="app.resetCamera()" class="btn-interactive px-3 py-1.5 rounded-xl glass-pill text-xs font-medium text-ivory/85 hover:text-ivory hover:border-emerald-400/40 flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Reset Sudut Pandang</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN INTERACTIVE WORKSPACE -->
+  <main class="relative flex-1 w-full overflow-hidden flex flex-col lg:flex-row">
+    
+    <!-- LEFT / TOP SUB-MODULE SELECTOR & CONTEXTUAL CONTROLS -->
+    <div id="viewport-wrapper" class="relative flex-1 h-full overflow-hidden">
+      <!-- 3D WebGL Canvas -->
+      <canvas id="canvas-3d"></canvas>
+      <!-- 2D High-DPI Microscopic / Physiological Canvas -->
+      <canvas id="canvas-2d" class="absolute inset-0 pointer-events-none"></canvas>
+      <!-- 2D Overlay Canvas strictly for Anti-Overlap Smart Leader Lines & Labels -->
+      <canvas id="canvas-labels" class="absolute inset-0 pointer-events-none z-10"></canvas>
+
+      <!-- Sub-view Switcher Bar (Top-Left of Viewport) -->
+      <div class="absolute top-3 left-3 right-3 lg:right-auto z-20 flex flex-wrap items-center gap-1.5 pointer-events-auto">
+        <div id="subview-tabs" class="flex flex-wrap items-center gap-1 p-1 rounded-2xl glass-panel">
+          <!-- Sub-views injected here -->
+        </div>
+
+        <!-- Contextual Secondary Toggle (e.g., Dikotil vs Monokotil, Akar vs Pucuk, 3D vs 2D Mikroskopis) -->
+        <div id="contextual-toggle-group" class="hidden flex items-center gap-1 p-1 rounded-2xl glass-panel">
+          <!-- Injected dynamically when applicable -->
+        </div>
+      </div>
+
+      <!-- Subtle Interaction Hint Badge (Bottom-Left of Canvas) -->
+      <div id="viewport-hint" class="hidden sm:flex absolute bottom-3 left-3 z-20 items-center gap-2 px-3 py-1.5 rounded-xl glass-pill text-[11px] text-ivory/70 pointer-events-none">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span id="viewport-hint-text">Seret untuk memutar 3D • Gulir untuk memperbesar • Klik struktur untuk detail</span>
+      </div>
+
+      <!-- STEP-BY-STEP PROCESS CONTROLS (Visible ONLY on Physiological Process Sub-views) -->
+      <div id="process-control-bar" class="hidden absolute bottom-3 left-3 right-3 lg:right-[390px] z-20 pointer-events-auto">
+        <div class="glass-panel rounded-2xl p-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="app.prevStep()" class="btn-interactive px-3 py-2 rounded-xl bg-emerald-950/80 hover:bg-emerald-900/80 border border-emerald-500/25 text-xs font-medium text-ivory flex items-center gap-1">
+              <span>◀</span>
+              <span>Langkah Sebelumnya</span>
+            </button>
+            <div id="step-indicator-badge" class="px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-400/30 font-mono text-xs font-semibold text-emerald-300 text-center min-w-[92px]">
+              Tahap 1 / 5
+            </div>
+            <button onclick="app.nextStep()" class="btn-interactive px-3 py-2 rounded-xl bg-emerald-600/85 hover:bg-emerald-500/90 border border-emerald-300/30 text-xs font-semibold text-white flex items-center gap-1">
+              <span>Langkah Berikutnya</span>
+              <span>▶</span>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between sm:justify-end gap-2">
+            <button id="btn-autoplay" onclick="app.toggleAutoPlay()" class="btn-interactive px-3 py-2 rounded-xl glass-pill hover:border-amber-400/40 text-xs font-medium text-amber-200 flex items-center gap-1.5">
+              <span id="autoplay-icon">⏸</span>
+              <span id="autoplay-text">Jeda Otomatis</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT SIDEBAR: CONCISE BIOLOGICAL EXPLANATION & ACTIVE STRUCTURE / STEP CARD -->
+    <aside id="info-sidebar" class="z-20 w-full lg:w-[375px] xl:w-[400px] max-h-[38vh] lg:max-h-full shrink-0 border-t lg:border-t-0 lg:border-l border-emerald-500/15 bg-[#121d18]/92 backdrop-blur-xl flex flex-col overflow-hidden">
+      <div class="p-3.5 sm:p-4 overflow-y-auto flex-1 space-y-3" id="sidebar-content">
+        <!-- Dynamically populated scientific card -->
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- MANDATORY FOOTER AT THE VERY BOTTOM -->
+  <footer class="z-30 shrink-0 py-1.5 px-4 text-center border-t border-emerald-500/10 bg-[#0b120f]/95">
+    <p class="footer-signature text-[11px] sm:text-xs font-medium tracking-wide">
+      BIO-PLANT 3D: Arsitektur, Jaringan &amp; Fisiologi Tumbuhan - Zulaikah - MTsN 7 Madiun
+    </p>
+  </footer>
+
+  <!-- APPLICATION SCRIPT -->
+  <script>
+    /**
+     * ============================================================================
+     * BIO-PLANT 3D: ARSITEKTUR, JARINGAN & FISIOLOGI TUMBUHAN
+     * Engine: Hybrid Three.js PBR WebGL + High-DPI 2D Microscopic & Process Canvas
+     * Anti-Overlap Spatial Label Engine + Step-by-Step Physiological Controller
+     * ============================================================================
+     */
+
+    // ----------------------------------------------------------------------------
+    // 1. SCIENTIFIC DATA & CURRICULUM ARCHITECTURE (5 MODULES)
+    // ----------------------------------------------------------------------------
+    const CURRICULUM = [
+      {
+        id: 'mod1',
+        shortTitle: '1. Organisasi & Pertumbuhan',
+        fullTitle: 'Modul 1: Organisasi Tubuh & Pertumbuhan Tumbuhan',
+        subViews: [
+          {
+            id: '1A',
+            title: '1A. Tumbuhan Berpembuluh (3D)',
+            mode: '3d',
+            isProcess: false,
+            hint: 'Seret untuk memutar 360° • Gulir untuk zoom • Klik organ pada model atau daftar untuk melihat fungsinya',
+            summary: 'Tumbuhan berpembuluh terdiri atas dua sistem utama yang saling bergantung: Sistem Akar (di bawah tanah, menyerap air & mineral) dan Sistem Tunas (batang, daun, kuncup, serta bunga sebagai organ reproduksi).',
+            parts: [
+              { id: 'bunga', name: 'Bunga Lengkap (Organ Reproduksi)', color: '#f472b6', desc: 'Terdiri atas kelopak (sepal) pelindung kuncup, mahkota (petal) penarik polinator, benang sari (stamen: kepala sari & tangkai sari penghasil serbuk sari), serta putik (pistil: kepala putik, tangkai putik, bakal buah).' },
+              { id: 'kuncup_terminal', name: 'Kuncup Terminal (Apikal)', color: '#34d399', desc: 'Terletak di ujung pucuk batang; mengandung meristem apikal yang mendorong pemanjangan batang dan menghasilkan hormon auksin (dominansi apikal).' },
+              { id: 'daun', name: 'Daun (Helaian & Tangkai)', color: '#10b981', desc: 'Organ utama fotosintesis. Helaian daun (lamina) memaksimalkan penangkapan cahaya, ditopang tangkai daun (petiolus) dengan jaringan pembuluh xilem-floem bercabang.' },
+              { id: 'kuncup_aksilaris', name: 'Kuncup Aksilaris (Ketiak)', color: '#6ee7b7', desc: 'Terdapat pada sudut (ketiak) antara batang dan tangkai daun; berpotensi tumbuh menjadi cabang lateral, daun baru, atau bunga.' },
+              { id: 'nodus', name: 'Nodus & Internodus', color: '#a3e635', desc: 'Nodus (buku) adalah titik tempat melekatnya daun dan kuncup aksilaris; internodus (ruas) adalah segmen batang di antara dua nodus.' },
+              { id: 'batang', name: 'Batang Utama', color: '#84cc16', desc: 'Menopang daun dan bunga agar memperoleh cahaya optimal serta menjadi jalur transportasi dua arah antara akar dan tajuk melalui berkas pembuluh.' },
+              { id: 'akar_tunggang', name: 'Akar Tunggang & Cabang Akar', color: '#d97706', desc: 'Menjangkarkan tumbuhan secara kokoh ke dalam tanah, menyimpan cadangan makanan, dan memperluas jangkauan eksplorasi air melalui percabangan lateral.' },
+              { id: 'rambut_akar', name: 'Rambut Akar', color: '#fbbf24', desc: 'Tonjolan halus sel epidermis akar yang meningkatkan luas permukaan penyerapan air dan ion mineral tanah secara drastis.' }
+            ]
+          },
+          {
+            id: '1B',
+            title: '1B. Pertumbuhan Primer (Akar & Pucuk)',
+            mode: '2d',
+            isProcess: false,
+            toggleOptions: [
+              { id: 'akar', label: 'Ujung Akar (Radikula)' },
+              { id: 'pucuk', label: 'Meristem Apikal Pucuk' }
+            ],
+            hint: 'Pilih antara Ujung Akar dan Meristem Apikal Pucuk untuk mengamati zona pembelahan, pemanjangan, dan diferensiasi sel',
+            summary: 'Pertumbuhan primer memanjangkan tubuh tumbuhan melalui aktivitas sel-sel meristem apikal pada ujung akar dan ujung pucuk, menghasilkan tiga jaringan meristem primer: protoderm, meristem dasar, dan prokambium.'
+          },
+          {
+            id: '1C',
+            title: '1C. Pertumbuhan Sekunder Batang (3D)',
+            mode: '3d',
+            isProcess: false,
+            hint: 'Putar irisan batang berkayu 3D untuk mengamati lapisan empulur, kayu teras, kayu gubal, lingkaran tahun, kambium, dan periderm',
+            summary: 'Pertumbuhan sekunder menambah diameter batang berkayu melalui pembelahan dua meristem lateral: Kambium Pembuluh (menghasilkan xilem sekunder ke dalam & floem sekunder ke luar) serta Kambium Gabus/Felogen (membentuk periderm pelindung).',
+            parts: [
+              { id: 'empulur', name: 'Empulur (Pith)', color: '#fef08a', desc: 'Jaringan parenkim lunak di pusat batang muda yang berfungsi menyimpan cadangan nutrisi dan menyalurkan zat secara radial.' },
+              { id: 'kayu_teras', name: 'Kayu Teras (Heartwood)', color: '#78350f', desc: 'Xilem sekunder tua di bagian dalam yang tidak lagi mengangkut air; terisi resin, tanin, dan lignin sehingga gelap, keras, dan tahan pembusukan.' },
+              { id: 'kayu_gubal', name: 'Kayu Gubal (Sapwood)', color: '#d97706', desc: 'Lapisan luar xilem sekunder yang masih aktif mengangkut air dan mineral dari akar menuju daun; berwarna lebih terang.' },
+              { id: 'lingkaran_tahun', name: 'Lingkaran Tahun (Kayu Awal & Akhir)', color: '#f59e0b', desc: 'Cincin pertumbuhan konsentris akibat perbedaan musim: kayu awal (springwood) berdiameter besar berdinding tipis, sedangkan kayu akhir (summerwood) berdiameter kecil berdinding tebal.' },
+              { id: 'kambium_pembuluh', name: 'Kambium Pembuluh', color: '#10b981', desc: 'Cincin sel meristem lateral tipis di antara xilem sekunder dan floem sekunder yang terus membelah untuk memperbesar lingkar batang.' },
+              { id: 'floem_sekunder', name: 'Floem Sekunder (Kulit Dalam)', color: '#14b8a6', desc: 'Jaringan pembuluh hidup di sebelah luar kambium yang mengangkut hasil fotosintesis (sukrosa) ke seluruh bagian tumbuhan.' },
+              { id: 'jari_empulur', name: 'Jari-Jari Empulur (Medullary Rays)', color: '#fde047', desc: 'Pita sel parenkim radial yang menembus xilem dan floem untuk transportasi lateral air, mineral, dan cadangan makanan.' },
+              { id: 'periderm', name: 'Kambium Gabus, Periderm & Lentisel', color: '#92400e', desc: 'Periderm (felogen, felem/gabus bersuberin, feloderm) menggantikan epidermis yang pecah. Lentisel adalah pori berongga pada kulit kayu untuk pertukaran gas.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'mod2',
+        shortTitle: '2. Tiga Sistem Jaringan',
+        fullTitle: 'Modul 2: Tiga Sistem Jaringan & Spesialisasi Sel',
+        subViews: [
+          {
+            id: '2A',
+            title: '2A. Jaringan Dasar (Ground)',
+            mode: 'hybrid',
+            isProcess: false,
+            toggleOptions: [
+              { id: '3d', label: 'Model Sel 3D' },
+              { id: '2d', label: 'Irisan Mikroskopis 2D' }
+            ],
+            hint: 'Putar model 3D sel atau beralih ke irisan mikroskopis 2D untuk membandingkan Parenkim, Kolenkim, dan Sklerenkim',
+            summary: 'Jaringan dasar mengisi sebagian besar tubuh tumbuhan dan menjalankan fungsi metabolisme (fotosintesis, penyimpanan) serta penyokong mekanis sesuai ketebalan dan komposisi dinding selnya.',
+            parts: [
+              { id: 'parenkim', name: 'Parenkim (Klorenkim & Amiloplas)', color: '#10b981', desc: 'Sel hidup berdinding primer tipis (selulosa) dengan ruang antarsel luas dan vakuola sentral besar. Mengandung banyak kloroplas di daun (klorenkim) atau butir pati di akar/umbi.' },
+              { id: 'kolenkim', name: 'Kolenkim (Penyokong Lentur)', color: '#34d399', desc: 'Sel hidup memanjang dengan penebalan dinding primer yang tidak merata pada sudut-sudut sel (kaya pektin dan selulosa). Menyokong organ muda yang masih tumbuh tanpa menghambat pemanjangan.' },
+              { id: 'sklereid', name: 'Sklerenkim: Sklereid (Sel Batu)', color: '#b45309', desc: 'Sel mati saat dewasa dengan dinding sekunder sangat tebal berlignin dan saluran noktah (pits) bercabang; memberikan tekstur keras pada tempurung biji dan daging buah pir.' },
+              { id: 'serabut', name: 'Sklerenkim: Serabut (Fiber)', color: '#d97706', desc: 'Sel sklerenkim panjang, ramping, meruncing dengan lumen sempit dan dinding berlignin tinggi yang tersusun dalam berkas untuk kekuatan tarik batang.' }
+            ]
+          },
+          {
+            id: '2B',
+            title: '2B. Jaringan Pembuluh (Vascular)',
+            mode: 'hybrid',
+            isProcess: false,
+            toggleOptions: [
+              { id: '3d', label: 'Tabung Pembuluh 3D' },
+              { id: '2d', label: 'Detail Organel 2D' }
+            ],
+            hint: 'Amati struktur berongga tabung Xilem (trakeid & unsur pembuluh) dan Floem (unsur tapis & sel pengiring)',
+            summary: 'Jaringan pembuluh memfasilitasi transportasi jarak jauh: Xilem mengangkut air dan mineral terlarut ke atas melalui sel mati berongga, sedangkan Floem mendistribusikan gula organik melalui sel tapis hidup.',
+            parts: [
+              { id: 'trakeid', name: 'Xilem: Trakeid', color: '#e11d48', desc: 'Sel panjang meruncing yang mati saat dewasa dengan dinding sekunder berlignin; air mengalir antar-trakeid secara lateral melalui pasangan noktah (pits).' },
+              { id: 'vessel', name: 'Xilem: Unsur Pembuluh (Vessel)', color: '#38bdf8', desc: 'Tabung berdiameter lebar yang tersusun ujung-ke-ujung dengan lempeng perforasi (perforation plate) berlubang besar sehingga aliran air sangat cepat dan efisien.' },
+              { id: 'sieve_tube', name: 'Floem: Unsur Pembuluh Tapis', color: '#14b8a6', desc: 'Sel hidup memanjang yang kehilangan nukleus, ribosom, dan vakuola saat dewasa agar sitoplasma lancar mengalir melewati pori-pori lempeng tapis (sieve plate).' },
+              { id: 'companion', name: 'Floem: Sel Pengiring (Companion Cell)', color: '#f59e0b', desc: 'Sel parenkim khusus di samping unsur tapis yang memiliki nukleus dan mitokondria melimpah untuk memasok ATP dan protein melalui saluran plasmodesmata.' }
+            ]
+          },
+          {
+            id: '2C',
+            title: '2C. Jaringan Dermal (Pelindung)',
+            mode: 'hybrid',
+            isProcess: false,
+            toggleOptions: [
+              { id: '3d', label: 'Lapisan Dermal 3D' },
+              { id: '2d', label: 'Penampang Mikroskopis 2D' }
+            ],
+            hint: 'Eksplorasi epidermis berkutikula dengan stomata & trikoma serta periderm bersuberin pada batang berkayu',
+            summary: 'Jaringan dermal merupakan lapisan terluar pelindung tumbuhan dari kehilangan air, patogen, dan kerusakan fisik. Pada tumbuhan muda berupa Epidermis; pada tumbuhan berkayu digantikan oleh Periderm.',
+            parts: [
+              { id: 'kutikula', name: 'Kutikula Lilin (Kutin)', color: '#67e8f9', desc: 'Lapisan hidrofobik berlilin di permukaan luar sel epidermis yang mencegah penguapan air berlebihan dari permukaan daun dan batang muda.' },
+              { id: 'epidermis', name: 'Sel Epidermis & Sel Penjaga', color: '#34d399', desc: 'Selapis sel pipih tersusun rapat tanpa ruang antarsel; umumnya tanpa kloroplas kecuali pada sepasang sel penjaga stomata yang mengatur pertukaran gas.' },
+              { id: 'trikoma', name: 'Trikoma (Rambut Daun/Kelenjar)', color: '#a7f3d0', desc: 'Tonjolan sel epidermis yang memantulkan radiasi matahari berlebih, mengurangi aliran udara permukaan, serta mensekresikan senyawa pertahanan terhadap herbivora.' },
+              { id: 'periderm_dermal', name: 'Periderm (Gabus/Felem & Felogen)', color: '#92400e', desc: 'Kambium gabus (felogen) menghasilkan sel gabus (felem) ke luar yang dindingnya dilapisi zat suberin kedap air dan mati saat dewasa sebagai kulit kayu pelindung.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'mod3',
+        shortTitle: '3. Daun & Stomata',
+        fullTitle: 'Modul 3: Anatomi Daun & Mekanisme Stomata',
+        subViews: [
+          {
+            id: '3A',
+            title: '3A. Blok Anatomi Daun (3D)',
+            mode: '3d',
+            isProcess: false,
+            toggleOptions: [
+              { id: 'dikotil', label: 'Daun Dikotil' },
+              { id: 'monokotil', label: 'Daun Monokotil' }
+            ],
+            hint: 'Putar kubus daun 3D • Gunakan tombol Dikotil vs Monokotil untuk membandingkan susunan mesofil dan bentuk sel penjaga',
+            summary: 'Struktur internal daun dioptimalkan untuk fotosintesis: kutikula bening meneruskan cahaya ke mesofil kaya kloroplas, jaringan spons menyediakan ruang difusi CO2, dan berkas pembuluh memasok air serta mengekspor gula.',
+            parts: [
+              { id: 'leaf_cuticle', name: 'Kutikula & Epidermis Atas', color: '#67e8f9', desc: 'Lapisan transparan pelindung yang meloloskan cahaya matahari menuju jaringan mesofil di bawahnya sambil menahan penguapan air.' },
+              { id: 'palisade', name: 'Mesofil Palisade (Jaringan Tiang)', color: '#10b981', desc: 'Pada Dikotil: sel silindris tegak tersusun sangat rapat di bawah epidermis atas, penuh kloroplas untuk penangkapan foton cahaya secara maksimal. (Pada Monokotil: mesofil seragam).' },
+              { id: 'spons', name: 'Mesofil Spons (Bunga Karang)', color: '#34d399', desc: 'Sel berbentuk tidak teratur dengan rongga udara antarsel yang luas untuk memudahkan difusi gas CO2 ke seluruh sel fotosintetik dan pelepasan O2.' },
+              { id: 'bundle', name: 'Berkas Pembuluh & Seludang', color: '#38bdf8', desc: 'Tulang daun berisi Xilem di sisi atas (membawa air/mineral) dan Floem di sisi bawah (mengangkut sukrosa), dibungkus rapat oleh seludang pembuluh (bundle sheath).' },
+              { id: 'stomata_leaf', name: 'Epidermis Bawah & Stomata', color: '#fbbf24', desc: 'Pori mikroskopis yang diapit dua sel penjaga: berbentuk ginjal pada Dikotil, sedangkan berbentuk halter (dumbbell) pada Monokotil/rumput.' }
+            ]
+          },
+          {
+            id: '3B',
+            title: '3B. Mekanisme Stomata (5 Tahap)',
+            mode: '2d',
+            isProcess: true,
+            hint: 'Gunakan tombol Langkah Sebelumnya / Berikutnya atau Jeda Otomatis untuk mengamati fisiologi pompa proton dan osmosis sel penjaga',
+            steps: [
+              {
+                num: 1,
+                title: 'Tahap 1: Fotoreseptor Cahaya Biru Aktif',
+                badge: 'Siang • Cahaya 400–500 nm',
+                desc: 'Fototropin pada membran sel penjaga menyerap cahaya biru matahari pagi (400–500 nm), memicu kaskade sinyal yang mengaktifkan enzim pompa proton (H+-ATPase).'
+              },
+              {
+                num: 2,
+                title: 'Tahap 2: Pemompaan Proton (H+) Keluar Sel',
+                badge: 'Hidrolisis ATP • Gradien Voltase',
+                desc: 'Pompa proton menggunakan energi ATP untuk memompa ion H+ keluar dari sitoplasma sel penjaga, menciptakan potensial membran negatif di dalam sel (-120 mV).'
+              },
+              {
+                num: 3,
+                title: 'Tahap 3: Masuknya Ion K+, Cl- & Sintesis Malat',
+                badge: 'Akumulasi Zat Terlarut',
+                desc: 'Gradien elektrokimia membuka saluran K+ teraktivasi voltase sehingga ion Kalium (K+) dan Klorida (Cl-) masuk deras ke vakuola, diimbangi pembentukan ion malat2- dari pemecahan pati.'
+              },
+              {
+                num: 4,
+                title: 'Tahap 4: Osmosis Air & Stomata Membuka',
+                badge: 'Tekanan Turgor Tinggi • Porus Terbuka',
+                desc: 'Konsentrasi ion tinggi menurunkan potensial air vakuola → air (H2O) berosmosis masuk dari sel tetangga. Karena dinding sel bagian dalam lebih tebal dan kaku, sel penjaga melengkung dan pori stomata terbuka.'
+              },
+              {
+                num: 5,
+                title: 'Tahap 5: Malam Hari / Sinyal ABA → Stomata Menutup',
+                badge: 'Hormon ABA • Sel Flaksid',
+                desc: 'Saat gelap atau kekurangan air (hormon asam absisat / ABA), saluran ion terbuka untuk mengeluarkan K+ dan Cl-, malat diubah kembali menjadi pati → air keluar secara osmosis → sel mengempis (flaksid) dan stomata menutup.'
+              }
+            ]
+          },
+          {
+            id: '3C',
+            title: '3C. Transpirasi, Gutasi & Absisi',
+            mode: '2d',
+            isProcess: false,
+            toggleOptions: [
+              { id: 'transpirasi_gutasi', label: 'Transpirasi vs Gutasi' },
+              { id: 'absisi', label: 'Mekanisme Absisi Daun' }
+            ],
+            hint: 'Bandingkan penguapan uap air (transpirasi) vs tetesan air cair (gutasi), serta proses pengguguran daun (absisi)',
+            summary: 'Tumbuhan melepaskan air dalam bentuk uap melalui stomata saat siang hari (transpirasi) dan dalam bentuk tetes cairan melalui hidatoda ujung daun saat malam/pagi lembap akibat tekanan akar positif (gutasi). Pada musim gugur/kering, hormon etilen memicu zona absisi.'
+          }
+        ]
+      },
+      {
+        id: 'mod4',
+        shortTitle: '4. Transpor Xilem & Floem',
+        fullTitle: 'Modul 4: Transportasi Xilem & Translokasi Floem',
+        subViews: [
+          {
+            id: '4A',
+            title: '4A. Xilem: Kohesi-Tegangan',
+            mode: '2d',
+            isProcess: true,
+            hint: 'Amati tarikan transpirasi dari daun hingga akar beserta nilai Potensial Air (Ψ) dalam satuan Megapascal (MPa)',
+            steps: [
+              {
+                num: 1,
+                title: 'Tahap 1: Transpirasi di Daun Menciptakan Tegangan',
+                badge: 'Ψ Daun -1,5 MPa → Atmosfer -80 MPa',
+                desc: 'Penguapan air melalui stomata ke atmosfer kering (-80 MPa) menarik meniskus air di dinding sel mesofil daun, menciptakan tekanan negatif (tegangan/tarikan) kuat di ujung atas kolom xilem (-1,5 MPa).'
+              },
+              {
+                num: 2,
+                title: 'Tahap 2: Kohesi & Adhesi Menjaga Kolom Air Utuh',
+                badge: 'Ψ Batang -0,7 MPa • Ikatan Hidrogen',
+                desc: 'Ikatan hidrogen antarmolekul air (kohesi) dan daya tarik molekul air dengan dinding selulosa-lignin xilem (adhesi) menahan gaya gravitasi sehingga kolom air tertarik ke atas tanpa terputus.'
+              },
+              {
+                num: 3,
+                title: 'Tahap 3: Tarikan Diteruskan ke Akar & Osmosis Tanah',
+                badge: 'Ψ Tanah -0,1 MPa → Akar -0,4 MPa',
+                desc: 'Tegangan merambat turun ke xilem akar (-0,4 MPa), menurunkan potensial air akar di bawah tanah lembap (-0,1 MPa) sehingga air tanah terus berosmosis masuk ke silinder pusat.'
+              }
+            ]
+          },
+          {
+            id: '4B',
+            title: '4B. Floem: Aliran Tekanan (4 Tahap)',
+            mode: '2d',
+            isProcess: true,
+            hint: 'Ikuti pergerakan sukrosa dari sel sumber (daun) menuju sel pengguna/penyimpan (akar) menurut Hipotesis Münch',
+            steps: [
+              {
+                num: 1,
+                title: 'Tahap 1: Pemuatan Sukrosa di Sumber (Source)',
+                badge: 'Transpor Aktif ATP • Kotranspor H+',
+                desc: 'Sukrosa hasil fotosintesis dari sel mesofil daun dimuat secara aktif (menggunakan pompa H+ berenergi ATP dan protein kotransporter H+/sukrosa) melalui sel pengiring ke dalam pembuluh tapis.'
+              },
+              {
+                num: 2,
+                title: 'Tahap 2: Osmosis Air & Tekanan Turgor Tinggi',
+                badge: 'Ψ Turun • Air Masuk dari Xilem',
+                desc: 'Tingginya kadar sukrosa menurunkan potensial air di pembuluh tapis sumber, menyebabkan air berosmosis masuk dari pembuluh xilem di sebelahnya dan membangun tekanan hidrostatik (turgor) tinggi.'
+              },
+              {
+                num: 3,
+                title: 'Tahap 3: Aliran Massa (Bulk Flow) ke Sink',
+                badge: 'Gradien Tekanan Hidrostatik',
+                desc: 'Perbedaan tekanan hidrostatik antara ujung sumber (tekanan tinggi) dan ujung pengguna/sink (tekanan rendah) mendorong larutan getah floem mengalir massal melewati lempeng tapis.'
+              },
+              {
+                num: 4,
+                title: 'Tahap 4: Pembongkaran di Sink & Sirkulasi Air',
+                badge: 'Penyimpanan Pati • Air Kembali ke Xilem',
+                desc: 'Sukrosa dibongkar ke sel korteks akar untuk respirasi atau diubah menjadi pati. Potensial air di floem naik kembali sehingga air berosmosis keluar menuju xilem, mempertahankan gradien tekanan.'
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'mod5',
+        shortTitle: '5. Akar, Jalur & Nutrisi',
+        fullTitle: 'Modul 5: Struktur Akar, Jalur Apoplas–Simplas & Nutrisi Tanah',
+        subViews: [
+          {
+            id: '5A',
+            title: '5A. Anatomi Akar & Apoplas–Simplas',
+            mode: '2d',
+            isProcess: false,
+            toggleOptions: [
+              { id: 'dikotil', label: 'Akar Dikotil (Xilem Bintang)' },
+              { id: 'monokotil', label: 'Akar Monokotil (Berempulur)' }
+            ],
+            hint: 'Bandingkan penampang stele akar Dikotil vs Monokotil serta lintasan air jalur Apoplas yang terhenti di Pita Kaspari',
+            summary: 'Air dan mineral dari rambut akar melintasi korteks melalui dua jalur: Jalur Apoplas (ruang dinding sel berpori) yang wajib dibelokkan oleh Pita Kaspari bersuberin di endodermis untuk seleksi membran, serta Jalur Simplas (sitoplasma antar-plasmodesmata).'
+          },
+          {
+            id: '5B',
+            title: '5B. Pertukaran Kation & Simbiosis',
+            mode: '2d',
+            isProcess: false,
+            toggleOptions: [
+              { id: 'kation', label: 'Pertukaran Kation Tanah' },
+              { id: 'mikoriza', label: 'Simbiosis Mikoriza' },
+              { id: 'rhizobium', label: 'Bintil Akar Rhizobium' }
+            ],
+            hint: 'Pilih mekanisme penyerapan hara mineral: Pertukaran Kation oleh pompa H+, hifa Mikoriza, atau fiksasi Nitrogen Rhizobium',
+            summary: 'Tumbuhan memperoleh ion mineral bermuatan positif (K+, Ca2+, Mg2+) yang terikat pada partikel lempung bermuatan negatif melalui pertukaran dengan ion H+, serta menjalin simbiosis mutualisme dengan jamur mikoriza dan bakteri penambat nitrogen Rhizobium.'
+          }
+        ]
+      }
+    ];
+
+    // ----------------------------------------------------------------------------
+    // 2. PROCEDURAL TEXTURE GENERATOR FOR HYPER-REALISTIC 3D PBR MATERIALS
+    // ----------------------------------------------------------------------------
+    const ProceduralTextures = {
+      createWoodTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#b47b44';
+        ctx.fillRect(0, 0, 512, 512);
+        const cx = 256, cy = 256;
+        for (let r = 240; r > 4; r -= 7) {
+          const isHeartwood = r < 115;
+          ctx.beginPath();
+          for (let a = 0; a <= Math.PI * 2 + 0.1; a += 0.08) {
+            const wobble = Math.sin(a * 5 + r * 0.05) * 2.5 + Math.cos(a * 9) * 1.2;
+            const rad = r + wobble;
+            const x = cx + Math.cos(a) * rad;
+            const y = cy + Math.sin(a) * rad;
+            if (a === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.fillStyle = isHeartwood
+            ? (r % 14 < 7 ? '#5c2d16' : '#6e381c')
+            : (r % 14 < 7 ? '#c98e52' : '#9c6230');
+          ctx.fill();
+        }
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.25)';
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i < 36; i++) {
+          const ang = (i / 36) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(ang) * 14, cy + Math.sin(ang) * 14);
+          ctx.lineTo(cx + Math.cos(ang) * 245, cy + Math.sin(ang) * 245);
+          ctx.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        return tex;
+      },
+
+      createBarkTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#4a2c18';
+        ctx.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 180; i++) {
+          const x = Math.random() * 256;
+          const y = Math.random() * 256;
+          const h = 18 + Math.random() * 45;
+          ctx.fillStyle = i % 2 === 0 ? '#321b0d' : '#663f24';
+          ctx.fillRect(x, y, 3 + Math.random() * 5, h);
+        }
+        ctx.fillStyle = '#d97706';
+        for (let i = 0; i < 18; i++) {
+          ctx.beginPath();
+          ctx.ellipse(Math.random() * 240 + 8, Math.random() * 240 + 8, 7, 2.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      },
+
+      createLeafVeinTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        const grad = ctx.createLinearGradient(0, 0, 256, 256);
+        grad.addColorStop(0, '#059669');
+        grad.addColorStop(0.5, '#10b981');
+        grad.addColorStop(1, '#047857');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 256, 256);
+        ctx.strokeStyle = 'rgba(167, 243, 208, 0.45)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(128, 256);
+        ctx.lineTo(128, 8);
+        ctx.stroke();
+        ctx.lineWidth = 1.8;
+        for (let y = 220; y > 30; y -= 28) {
+          ctx.beginPath();
+          ctx.moveTo(128, y);
+          ctx.quadraticCurveTo(75, y - 15, 25, y - 35);
+          ctx.moveTo(128, y - 12);
+          ctx.quadraticCurveTo(180, y - 27, 230, y - 47);
+          ctx.stroke();
+        }
+        return new THREE.CanvasTexture(c);
+      },
+
+      createCellWallBumpTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#808080';
+        ctx.fillRect(0, 0, 256, 256);
+        ctx.strokeStyle = '#a8a8a8';
+        ctx.lineWidth = 1.5;
+        for (let i = -256; i < 512; i += 10) {
+          ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 256, 256); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(i, 256); ctx.lineTo(i + 256, 0); ctx.stroke();
+        }
+        for (let i = 0; i < 24; i++) {
+          ctx.fillStyle = '#303030';
+          ctx.beginPath();
+          ctx.arc((i * 47) % 240 + 8, (i * 83) % 240 + 8, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+    };
+
+    // ----------------------------------------------------------------------------
+    // 3. SMART ANTI-OVERLAP SPATIAL LABEL ENGINE (2D OVERLAY)
+    // ----------------------------------------------------------------------------
+    class SpatialLabelManager {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.visible = true;
+      }
+
+      render(anchors, width, height, selectedId = null) {
+        const dpr = window.devicePixelRatio || 1;
+        if (this.canvas.width !== Math.floor(width * dpr) || this.canvas.height !== Math.floor(height * dpr)) {
+          this.canvas.width = Math.floor(width * dpr);
+          this.canvas.height = Math.floor(height * dpr);
+        }
+        const ctx = this.ctx;
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, width, height);
+
+        if (!this.visible || !anchors || anchors.length === 0) {
+          ctx.restore();
+          return;
+        }
+
+        const isMobile = width < 640;
+        const fontSize = isMobile ? 10.5 : 11.5;
+        ctx.font = `600 ${fontSize}px Inter, sans-serif`;
+
+        const centerX = width * 0.5;
+        const topSafe = isMobile ? 96 : 66;
+        const bottomSafe = height - (isMobile ? 42 : 48);
+        const padX = isMobile ? 8 : 11;
+        const boxH = isMobile ? 22 : 25;
+
+        const items = anchors
+          .filter(a => a.x >= 0 && a.x <= width && a.y >= 0 && a.y <= height)
+          .map(a => {
+            const textW = ctx.measureText(a.label).width;
+            const boxW = textW + padX * 2;
+            const side = a.side || (a.x < centerX ? 'left' : 'right');
+            const offsetOut = isMobile ? 36 : 68;
+            let lx = side === 'left'
+              ? Math.max(12, a.x - offsetOut - boxW)
+              : Math.min(width - boxW - 12, a.x + offsetOut);
+            if (side === 'left' && lx + boxW > centerX - (isMobile ? 25 : 45)) {
+              lx = Math.max(10, centerX - (isMobile ? 25 : 45) - boxW);
+            }
+            if (side === 'right' && lx < centerX + (isMobile ? 25 : 45)) {
+              lx = Math.min(width - boxW - 10, centerX + (isMobile ? 25 : 45));
+            }
+            return {
+              ...a,
+              side,
+              boxW,
+              boxH,
+              lx,
+              ly: Math.max(topSafe, Math.min(bottomSafe - boxH, a.y - boxH / 2))
+            };
+          });
+
+        ['left', 'right'].forEach(side => {
+          const group = items.filter(it => it.side === side).sort((a, b) => a.y - b.y);
+          const minGap = isMobile ? 5 : 7;
+
+          for (let i = 1; i < group.length; i++) {
+            const prev = group[i - 1];
+            const curr = group[i];
+            if (curr.ly < prev.ly + prev.boxH + minGap) {
+              curr.ly = prev.ly + prev.boxH + minGap;
+            }
+          }
+          if (group.length > 0) {
+            const last = group[group.length - 1];
+            if (last.ly + last.boxH > bottomSafe) {
+              last.ly = bottomSafe - last.boxH;
+              for (let i = group.length - 2; i >= 0; i--) {
+                const next = group[i + 1];
+                const curr = group[i];
+                if (curr.ly + curr.boxH + minGap > next.ly) {
+                  curr.ly = Math.max(topSafe, next.ly - curr.boxH - minGap);
+                }
+              }
+            }
+          }
+        });
+
+        items.forEach(item => {
+          const isSelected = selectedId && item.id === selectedId;
+          const accent = item.color || '#34d399';
+          const attachX = item.side === 'left' ? item.lx + item.boxW : item.lx;
+          const attachY = item.ly + item.boxH / 2;
+          const elbowX = item.side === 'left' ? attachX + 12 : attachX - 12;
+
+          ctx.beginPath();
+          ctx.moveTo(item.x, item.y);
+          ctx.lineTo(elbowX, attachY);
+          ctx.lineTo(attachX, attachY);
+          ctx.strokeStyle = 'rgba(11, 18, 15, 0.85)';
+          ctx.lineWidth = isSelected ? 3.5 : 2.5;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(item.x, item.y);
+          ctx.lineTo(elbowX, attachY);
+          ctx.lineTo(attachX, attachY);
+          ctx.strokeStyle = isSelected ? '#ffffff' : accent;
+          ctx.lineWidth = isSelected ? 1.8 : 1.25;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(item.x, item.y, isSelected ? 4.5 : 3.2, 0, Math.PI * 2);
+          ctx.fillStyle = accent;
+          ctx.fill();
+          ctx.strokeStyle = '#0b120f';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+
+          this.roundRect(ctx, item.lx, item.ly, item.boxW, item.boxH, 7);
+          ctx.fillStyle = isSelected ? 'rgba(16, 185, 129, 0.92)' : 'rgba(15, 25, 21, 0.9)';
+          ctx.fill();
+          ctx.strokeStyle = isSelected ? '#ffffff' : accent;
+          ctx.lineWidth = isSelected ? 1.5 : 1;
+          ctx.stroke();
+
+          ctx.fillStyle = isSelected ? '#07130e' : '#f1f5f2';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(item.label, item.lx + padX, item.ly + item.boxH / 2 + 0.5);
+        });
+
+        ctx.restore();
+      }
+
+      roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+    }
+
+    // ----------------------------------------------------------------------------
+    // 4. THREE.JS 3D SCENE MANAGER (PBR MATERIALS, LIGHTING, ORBIT & RAYCASTING)
+    // ----------------------------------------------------------------------------
+    class ThreeSceneManager {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.scene = new THREE.Scene();
+        this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+        this.renderer = new THREE.WebGLRenderer({
+          canvas,
+          antialias: true,
+          alpha: true,
+          powerPreference: 'high-performance'
+        });
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.15;
+
+        this.spherical = { radius: 8.5, theta: 0.45, phi: 1.18 };
+        this.targetSpherical = { radius: 8.5, theta: 0.45, phi: 1.18 };
+        this.targetCenter = new THREE.Vector3(0, 0, 0);
+        this.isDragging = false;
+        this.prevPointer = { x: 0, y: 0 };
+        this.dragDistance = 0;
+
+        this.rootGroup = new THREE.Group();
+        this.scene.add(this.rootGroup);
+        this.interactiveMeshes = [];
+        this.anchorNodes = [];
+        this.animatedParticles = [];
+        this.textures = {
+          wood: ProceduralTextures.createWoodTexture(),
+          bark: ProceduralTextures.createBarkTexture(),
+          leaf: ProceduralTextures.createLeafVeinTexture(),
+          bump: ProceduralTextures.createCellWallBumpTexture()
+        };
+
+        this.setupStudioLighting();
+        this.bindControls();
+      }
+
+      setupStudioLighting() {
+        const hemi = new THREE.HemisphereLight(0xd1fae5, 0x0e1713, 0.85);
+        this.scene.add(hemi);
+
+        const keyLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
+        keyLight.position.set(6, 10, 7);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.width = 1024;
+        keyLight.shadow.mapSize.height = 1024;
+        this.scene.add(keyLight);
+
+        const rimLight = new THREE.DirectionalLight(0x34d399, 0.65);
+        rimLight.position.set(-7, 4, -6);
+        this.scene.add(rimLight);
+
+        const fillLight = new THREE.PointLight(0x38bdf8, 0.45, 25);
+        fillLight.position.set(0, -5, 5);
+        this.scene.add(fillLight);
+      }
+
+      bindControls() {
+        const dom = this.canvas;
+        dom.addEventListener('pointerdown', (e) => {
+          this.isDragging = true;
+          this.dragDistance = 0;
+          this.prevPointer = { x: e.clientX, y: e.clientY };
+        });
+
+        window.addEventListener('pointermove', (e) => {
+          if (!this.isDragging) return;
+          const dx = e.clientX - this.prevPointer.x;
+          const dy = e.clientY - this.prevPointer.y;
+          this.dragDistance += Math.hypot(dx, dy);
+          this.prevPointer = { x: e.clientX, y: e.clientY };
+
+          this.targetSpherical.theta -= dx * 0.0085;
+          this.targetSpherical.phi = Math.max(0.25, Math.min(Math.PI - 0.25, this.targetSpherical.phi - dy * 0.0085));
+        });
+
+        window.addEventListener('pointerup', (e) => {
+          if (this.isDragging && this.dragDistance < 6) {
+            this.handleClickSelection(e);
+          }
+          this.isDragging = false;
+        });
+
+        dom.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          this.targetSpherical.radius = Math.max(3.5, Math.min(16, this.targetSpherical.radius + e.deltaY * 0.006));
+        }, { passive: false });
+
+        let initialPinchDist = null;
+        dom.addEventListener('touchstart', (e) => {
+          if (e.touches.length === 2) {
+            initialPinchDist = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+          }
+        }, { passive: true });
+
+        dom.addEventListener('touchmove', (e) => {
+          if (e.touches.length === 2 && initialPinchDist) {
+            const dist = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+            const delta = initialPinchDist - dist;
+            this.targetSpherical.radius = Math.max(3.5, Math.min(16, this.targetSpherical.radius + delta * 0.02));
+            initialPinchDist = dist;
+          }
+        }, { passive: true });
+      }
+
+      handleClickSelection(e) {
+        if (this.interactiveMeshes.length === 0) return;
+        const rect = this.canvas.getBoundingClientRect();
+        const mouse = new THREE.Vector2(
+          ((e.clientX - rect.left) / rect.width) * 2 - 1,
+          -((e.clientY - rect.top) / rect.height) * 2 + 1
+        );
+        const raycaster = new THREE.Raycaster();
+        raycaster.setFromCamera(mouse, this.camera);
+        const hits = raycaster.intersectObjects(this.interactiveMeshes, true);
+        if (hits.length > 0) {
+          let obj = hits[0].object;
+          while (obj && !obj.userData.partId) obj = obj.parent;
+          if (obj && obj.userData.partId) {
+            app.selectPart(obj.userData.partId);
+          }
+        }
+      }
+
+      resetCamera(preset = { radius: 8.5, theta: 0.45, phi: 1.18, y: 0 }) {
+        this.targetSpherical = { radius: preset.radius, theta: preset.theta, phi: preset.phi };
+        this.targetCenter.set(0, preset.y || 0, 0);
+      }
+
+      clearScene() {
+        while (this.rootGroup.children.length > 0) {
+          const child = this.rootGroup.children[0];
+          this.rootGroup.remove(child);
+        }
+        this.interactiveMeshes = [];
+        this.anchorNodes = [];
+        this.animatedParticles = [];
+      }
+
+      registerPart(mesh, partId, labelText, color, anchorOffset = new THREE.Vector3(0, 0, 0), side = null) {
+        mesh.traverse(child => {
+          if (child.isMesh) {
+            child.userData.partId = partId;
+            child.castShadow = true;
+            child.receiveShadow = true;
+          }
+        });
+        mesh.userData.partId = partId;
+        this.interactiveMeshes.push(mesh);
+
+        const anchorObj = new THREE.Object3D();
+        anchorObj.position.copy(anchorOffset);
+        mesh.add(anchorObj);
+        this.anchorNodes.push({ id: partId, label: labelText, color, obj: anchorObj, side });
+      }
+
+      // ---------------- 3D MODEL 1A: COMPLETE VASCULAR FLOWERING PLANT ----------------
+      buildVascularPlant() {
+        this.clearScene();
+        this.resetCamera({ radius: 9.2, theta: 0.38, phi: 1.24, y: 0.1 });
+
+        const soilGeo = new THREE.CylinderGeometry(2.6, 2.4, 0.12, 48);
+        const soilMat = new THREE.MeshStandardMaterial({
+          color: 0x3b2718,
+          roughness: 0.9,
+          metalness: 0.05,
+          transparent: true,
+          opacity: 0.65
+        });
+        const soilDisc = new THREE.Mesh(soilGeo, soilMat);
+        soilDisc.position.y = -0.35;
+        this.rootGroup.add(soilDisc);
+
+        const rootGroup = new THREE.Group();
+        const rootMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.72 });
+        const tapGeo = new THREE.ConeGeometry(0.22, 2.6, 20);
+        const tapMesh = new THREE.Mesh(tapGeo, rootMat);
+        tapMesh.rotation.x = Math.PI;
+        tapMesh.position.y = -1.65;
+        rootGroup.add(tapMesh);
+
+        const branchAngles = [0.4, 1.9, 3.2, 4.7, 5.6];
+        branchAngles.forEach((ang, idx) => {
+          const curve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0, -0.65 - idx * 0.32, 0),
+            new THREE.Vector3(Math.cos(ang) * 0.65, -0.95 - idx * 0.34, Math.sin(ang) * 0.65),
+            new THREE.Vector3(Math.cos(ang) * 1.35, -1.35 - idx * 0.32, Math.sin(ang) * 1.35)
+          ]);
+          const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.055 - idx * 0.005, 8, false), rootMat);
+          rootGroup.add(tube);
+        });
+        this.rootGroup.add(rootGroup);
+        this.registerPart(rootGroup, 'akar_tunggang', 'Akar Tunggang & Cabang', '#d97706', new THREE.Vector3(-0.6, -1.45, 0.4), 'left');
+
+        const hairGroup = new THREE.Group();
+        const hairMat = new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0x713f12, emissiveIntensity: 0.25, roughness: 0.5 });
+        for (let i = 0; i < 28; i++) {
+          const ang = (i / 28) * Math.PI * 2;
+          const y = -0.9 - (i % 7) * 0.24;
+          const rBase = 0.35 + (i % 4) * 0.22;
+          const hair = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.004, 0.32, 6), hairMat);
+          hair.position.set(Math.cos(ang) * rBase, y, Math.sin(ang) * rBase);
+          hair.rotation.z = Math.cos(ang) * 1.1;
+          hair.rotation.x = Math.sin(ang) * 1.1;
+          hairGroup.add(hair);
+        }
+        this.rootGroup.add(hairGroup);
+        this.registerPart(hairGroup, 'rambut_akar', 'Rambut Akar', '#fbbf24', new THREE.Vector3(0.85, -1.8, 0.3), 'right');
+
+        const stemMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.55 });
+        const stemMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 3.2, 24), stemMat);
+        stemMesh.position.y = 1.25;
+        this.rootGroup.add(stemMesh);
+        this.registerPart(stemMesh, 'batang', 'Batang Utama', '#84cc16', new THREE.Vector3(0, 0.45, 0.15), 'right');
+
+        const nodeGroup = new THREE.Group();
+        const nodeMat = new THREE.MeshStandardMaterial({ color: 0xa3e635, roughness: 0.4 });
+        [0.65, 1.45, 2.25].forEach(ny => {
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.024, 12, 24), nodeMat);
+          ring.rotation.x = Math.PI / 2;
+          ring.position.y = ny;
+          nodeGroup.add(ring);
+        });
+        this.rootGroup.add(nodeGroup);
+        this.registerPart(nodeGroup, 'nodus', 'Nodus & Internodus', '#a3e635', new THREE.Vector3(-0.14, 1.45, 0.1), 'left');
+
+        const leafGroup = new THREE.Group();
+        const leafMat = new THREE.MeshStandardMaterial({
+          map: this.textures.leaf,
+          roughness: 0.38,
+          metalness: 0.05,
+          side: THREE.DoubleSide
+        });
+        const leafConfigs = [
+          { y: 0.65, rotY: 0.2, tilt: 0.55, scale: 1.05 },
+          { y: 1.45, rotY: Math.PI + 0.15, tilt: 0.5, scale: 1.15 },
+          { y: 2.25, rotY: 1.35, tilt: 0.45, scale: 0.9 }
+        ];
+        leafConfigs.forEach(cfg => {
+          const singleLeaf = new THREE.Group();
+          const petiole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.032, 0.55, 10), stemMat);
+          petiole.rotation.z = -Math.PI / 3;
+          petiole.position.set(0.24, 0.12, 0);
+          singleLeaf.add(petiole);
+
+          const bladeShape = new THREE.Shape();
+          bladeShape.moveTo(0, 0);
+          bladeShape.bezierCurveTo(0.35, 0.38, 0.95, 0.35, 1.35, 0);
+          bladeShape.bezierCurveTo(0.95, -0.35, 0.35, -0.38, 0, 0);
+          const bladeGeo = new THREE.ExtrudeGeometry(bladeShape, { depth: 0.025, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 2 });
+          const blade = new THREE.Mesh(bladeGeo, leafMat);
+          blade.rotation.x = Math.PI / 2;
+          blade.rotation.y = -0.25;
+          blade.position.set(0.45, 0.25, 0);
+          singleLeaf.add(blade);
+
+          singleLeaf.position.y = cfg.y;
+          singleLeaf.rotation.y = cfg.rotY;
+          singleLeaf.scale.setScalar(cfg.scale);
+          leafGroup.add(singleLeaf);
+        });
+        this.rootGroup.add(leafGroup);
+        this.registerPart(leafGroup, 'daun', 'Daun (Helaian & Tangkai)', '#10b981', new THREE.Vector3(-1.15, 1.62, 0.15), 'left');
+
+        const axBudGroup = new THREE.Group();
+        const budMat = new THREE.MeshStandardMaterial({ color: 0x6ee7b7, emissive: 0x065f46, emissiveIntensity: 0.3, roughness: 0.35 });
+        const bud1 = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.2, 12), budMat);
+        bud1.position.set(0.16, 0.76, 0.03);
+        bud1.rotation.z = -0.55;
+        axBudGroup.add(bud1);
+        const bud2 = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.2, 12), budMat);
+        bud2.position.set(-0.16, 1.56, -0.02);
+        bud2.rotation.z = 0.55;
+        axBudGroup.add(bud2);
+        this.rootGroup.add(axBudGroup);
+        this.registerPart(axBudGroup, 'kuncup_aksilaris', 'Kuncup Aksilaris', '#6ee7b7', new THREE.Vector3(0.22, 0.82, 0.05), 'right');
+
+        const termGroup = new THREE.Group();
+        const branchStem = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.065, 0.75, 12), stemMat);
+        branchStem.position.set(-0.28, 2.55, 0);
+        branchStem.rotation.z = 0.65;
+        termGroup.add(branchStem);
+        const termCone = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.28, 16), budMat);
+        termCone.position.set(-0.56, 2.92, 0);
+        termCone.rotation.z = 0.65;
+        termGroup.add(termCone);
+        this.rootGroup.add(termGroup);
+        this.registerPart(termGroup, 'kuncup_terminal', 'Kuncup Terminal (Apikal)', '#34d399', new THREE.Vector3(-0.62, 2.98, 0), 'left');
+
+        const flowerGroup = new THREE.Group();
+        flowerGroup.position.set(0, 2.92, 0);
+
+        const sepalMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.5 });
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2;
+          const sepal = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.42, 8), sepalMat);
+          sepal.position.set(Math.cos(a) * 0.22, -0.04, Math.sin(a) * 0.22);
+          sepal.rotation.z = -Math.cos(a) * 1.15;
+          sepal.rotation.x = Math.sin(a) * 1.15;
+          flowerGroup.add(sepal);
+        }
+
+        const petalMat = new THREE.MeshStandardMaterial({
+          color: 0xf472b6,
+          emissive: 0x831843,
+          emissiveIntensity: 0.18,
+          roughness: 0.35,
+          side: THREE.DoubleSide
+        });
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2 + 0.3;
+          const petal = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12), petalMat);
+          petal.scale.set(0.75, 0.14, 1.35);
+          petal.position.set(Math.cos(a) * 0.42, 0.12, Math.sin(a) * 0.42);
+          petal.rotation.y = -a + Math.PI / 2;
+          petal.rotation.x = 0.32;
+          flowerGroup.add(petal);
+        }
+
+        const pistilMat = new THREE.MeshStandardMaterial({ color: 0xa3e635, roughness: 0.3 });
+        const ovary = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 16), pistilMat);
+        ovary.position.y = 0.14;
+        flowerGroup.add(ovary);
+        const style = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, 0.42, 12), pistilMat);
+        style.position.y = 0.38;
+        flowerGroup.add(style);
+        const stigma = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3 }));
+        stigma.position.y = 0.6;
+        flowerGroup.add(stigma);
+
+        const antherMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0x92400e, emissiveIntensity: 0.3 });
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          const fil = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.36, 8), pistilMat);
+          fil.position.set(Math.cos(a) * 0.18, 0.3, Math.sin(a) * 0.18);
+          fil.rotation.z = -Math.cos(a) * 0.35;
+          fil.rotation.x = Math.sin(a) * 0.35;
+          flowerGroup.add(fil);
+
+          const anther = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.045, 0.045), antherMat);
+          anther.position.set(Math.cos(a) * 0.24, 0.48, Math.sin(a) * 0.24);
+          flowerGroup.add(anther);
+        }
+
+        this.rootGroup.add(flowerGroup);
+        this.registerPart(flowerGroup, 'bunga', 'Bunga Lengkap (Putik, Benang Sari, Mahkota)', '#f472b6', new THREE.Vector3(0.45, 0.35, 0), 'right');
+      }
+
+      // ---------------- 3D MODEL 1C: WOODY STEM SECONDARY GROWTH CUTAWAY ----------------
+      buildWoodyStemCutaway() {
+        this.clearScene();
+        this.resetCamera({ radius: 6.8, theta: 0.55, phi: 1.05, y: 0 });
+
+        const radius = 2.1;
+        const height = 2.6;
+        const thetaStart = 0;
+        const thetaLength = Math.PI * 1.5;
+
+        const pithMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.7 });
+        const pith = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, height + 0.06, 24, 1, false, thetaStart, thetaLength), pithMat);
+        this.rootGroup.add(pith);
+        this.registerPart(pith, 'empulur', 'Empulur (Pith)', '#fef08a', new THREE.Vector3(0, height / 2 + 0.03, 0), 'left');
+
+        const heartMat = new THREE.MeshStandardMaterial({
+          map: this.textures.wood,
+          color: 0x854d0e,
+          roughness: 0.65
+        });
+        const heartwood = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, height + 0.03, 36, 1, false, thetaStart, thetaLength), heartMat);
+        this.rootGroup.add(heartwood);
+        this.registerPart(heartwood, 'kayu_teras', 'Kayu Teras (Heartwood)', '#b45309', new THREE.Vector3(-0.55, height / 2 + 0.02, -0.35), 'left');
+
+        const sapMat = new THREE.MeshStandardMaterial({
+          map: this.textures.wood,
+          color: 0xfde68a,
+          roughness: 0.52
+        });
+        const sapwood = new THREE.Mesh(new THREE.CylinderGeometry(1.58, 1.58, height, 44, 1, false, thetaStart, thetaLength), sapMat);
+        this.rootGroup.add(sapwood);
+        this.registerPart(sapwood, 'kayu_gubal', 'Kayu Gubal (Sapwood)', '#d97706', new THREE.Vector3(1.18, height / 2, -0.45), 'right');
+
+        const ringGroup = new THREE.Group();
+        [0.62, 0.95, 1.26, 1.54].forEach(r => {
+          const arc = new THREE.Mesh(
+            new THREE.TorusGeometry(r, 0.014, 8, 48, thetaLength),
+            new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.5 })
+          );
+          arc.rotation.x = Math.PI / 2;
+          arc.rotation.z = Math.PI / 2;
+          arc.position.y = height / 2 + 0.015;
+          ringGroup.add(arc);
+        });
+        this.rootGroup.add(ringGroup);
+        this.registerPart(ringGroup, 'lingkaran_tahun', 'Lingkaran Tahun (Kayu Awal & Akhir)', '#f59e0b', new THREE.Vector3(-1.35, height / 2 + 0.02, 0.45), 'left');
+
+        const cambiumMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x065f46, emissiveIntensity: 0.35, roughness: 0.35 });
+        const cambium = new THREE.Mesh(new THREE.CylinderGeometry(1.66, 1.66, height - 0.02, 48, 1, false, thetaStart, thetaLength), cambiumMat);
+        this.rootGroup.add(cambium);
+        this.registerPart(cambium, 'kambium_pembuluh', 'Kambium Pembuluh', '#10b981', new THREE.Vector3(1.52, height / 2, 0.65), 'right');
+
+        const phloemMat = new THREE.MeshStandardMaterial({ color: 0x14b8a6, roughness: 0.48 });
+        const phloem = new THREE.Mesh(new THREE.CylinderGeometry(1.86, 1.86, height - 0.05, 48, 1, false, thetaStart, thetaLength), phloemMat);
+        this.rootGroup.add(phloem);
+        this.registerPart(phloem, 'floem_sekunder', 'Floem Sekunder (Kulit Dalam)', '#14b8a6', new THREE.Vector3(1.78, 0.4, 0.35), 'right');
+
+        const rayGroup = new THREE.Group();
+        const rayMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0x854d0e, emissiveIntensity: 0.25 });
+        for (let i = 0; i < 10; i++) {
+          const ang = 0.3 + (i / 10) * (thetaLength - 0.5);
+          const ray = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.04, 0.03), rayMat);
+          ray.position.set(Math.sin(ang) * 0.9, height / 2 + 0.015, Math.cos(ang) * 0.9);
+          ray.rotation.y = -ang + Math.PI / 2;
+          rayGroup.add(ray);
+        }
+        this.rootGroup.add(rayGroup);
+        this.registerPart(rayGroup, 'jari_empulur', 'Jari-jari Empulur', '#fde047', new THREE.Vector3(-0.95, height / 2 + 0.02, -0.85), 'left');
+
+        const barkMat = new THREE.MeshStandardMaterial({
+          map: this.textures.bark,
+          bumpMap: this.textures.bark,
+          bumpScale: 0.06,
+          roughness: 0.88
+        });
+        const periderm = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height - 0.1, 48, 1, false, thetaStart, thetaLength), barkMat);
+        this.rootGroup.add(periderm);
+
+        const lenticelMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.6 });
+        for (let i = 0; i < 8; i++) {
+          const ang = 0.5 + i * 0.55;
+          const lent = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), lenticelMat);
+          lent.scale.set(0.5, 0.45, 1.6);
+          lent.position.set(Math.sin(ang) * (radius + 0.01), -0.6 + (i % 3) * 0.65, Math.cos(ang) * (radius + 0.01));
+          lent.rotation.y = ang;
+          periderm.add(lent);
+        }
+        this.registerPart(periderm, 'periderm', 'Periderm, Kambium Gabus & Lentisel', '#d97706', new THREE.Vector3(-1.95, -0.35, -0.65), 'left');
+
+        const capMat = new THREE.MeshStandardMaterial({ color: 0xb47b44, roughness: 0.6, side: THREE.DoubleSide });
+        const face1 = new THREE.Mesh(new THREE.PlaneGeometry(radius, height - 0.05), capMat);
+        face1.position.set(0, 0, radius / 2);
+        face1.rotation.y = Math.PI / 2;
+        this.rootGroup.add(face1);
+
+        const face2 = new THREE.Mesh(new THREE.PlaneGeometry(radius, height - 0.05), capMat);
+        face2.position.set(-radius / 2, 0, 0);
+        this.rootGroup.add(face2);
+      }
+
+      // ---------------- 3D MODEL 2A: GROUND TISSUE CELLS ----------------
+      buildGroundTissue3D() {
+        this.clearScene();
+        this.resetCamera({ radius: 7.4, theta: 0.35, phi: 1.15, y: 0 });
+
+        const parGroup = new THREE.Group();
+        parGroup.position.set(-2.1, 0, 0);
+        const parWallMat = new THREE.MeshPhysicalMaterial({
+          color: 0x6ee7b7,
+          roughness: 0.3,
+          transparent: true,
+          opacity: 0.42,
+          side: THREE.DoubleSide
+        });
+        const vacMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.38, roughness: 0.15 });
+        const chloroMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x065f46, emissiveIntensity: 0.35, roughness: 0.3 });
+
+        const offsets = [[0, 0, 0], [0.65, 0.55, 0.2], [-0.55, 0.6, -0.2], [0.2, -0.65, 0.25]];
+        offsets.forEach(([ox, oy, oz]) => {
+          const cell = new THREE.Mesh(new THREE.DodecahedronGeometry(0.58, 1), parWallMat);
+          cell.position.set(ox, oy, oz);
+          parGroup.add(cell);
+
+          const vac = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 16), vacMat);
+          vac.position.set(ox, oy, oz);
+          parGroup.add(vac);
+
+          for (let c = 0; c < 6; c++) {
+            const a = (c / 6) * Math.PI * 2;
+            const chl = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), chloroMat);
+            chl.scale.set(1.4, 0.7, 1);
+            chl.position.set(ox + Math.cos(a) * 0.41, oy + Math.sin(a) * 0.38, oz + 0.12);
+            parGroup.add(chl);
+          }
+        });
+        this.rootGroup.add(parGroup);
+        this.registerPart(parGroup, 'parenkim', 'Parenkim (Dinding Tipis & Kloroplas)', '#10b981', new THREE.Vector3(-0.3, 0.95, 0.2), 'left');
+
+        const colGroup = new THREE.Group();
+        colGroup.position.set(0.15, 0, 0);
+        const colBodyMat = new THREE.MeshStandardMaterial({ color: 0x34d399, transparent: true, opacity: 0.55, roughness: 0.35 });
+        const pectinMat = new THREE.MeshStandardMaterial({ color: 0xa7f3d0, roughness: 0.25 });
+
+        for (let i = 0; i < 3; i++) {
+          const cx = (i - 1) * 0.52;
+          const cz = (i % 2) * 0.38;
+          const prism = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 2.3, 6), colBodyMat);
+          prism.position.set(cx, 0, cz);
+          colGroup.add(prism);
+
+          for (let k = 0; k < 6; k++) {
+            const ang = (k / 6) * Math.PI * 2;
+            const corner = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 2.32, 8), pectinMat);
+            corner.position.set(cx + Math.cos(ang) * 0.29, 0, cz + Math.sin(ang) * 0.29);
+            colGroup.add(corner);
+          }
+        }
+        this.rootGroup.add(colGroup);
+        this.registerPart(colGroup, 'kolenkim', 'Kolenkim (Penebalan Sudut Pektin)', '#34d399', new THREE.Vector3(0, 1.15, 0.25), 'left');
+
+        const sclGroup = new THREE.Group();
+        sclGroup.position.set(2.25, 0.45, 0);
+        const ligninMat = new THREE.MeshStandardMaterial({
+          color: 0xb45309,
+          bumpMap: this.textures.bump,
+          bumpScale: 0.04,
+          roughness: 0.65
+        });
+        const sclereid = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 1), ligninMat);
+        sclGroup.add(sclereid);
+        const lumen = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), new THREE.MeshBasicMaterial({ color: 0x0b120f }));
+        lumen.position.z = 0.52;
+        sclGroup.add(lumen);
+        this.rootGroup.add(sclGroup);
+        this.registerPart(sclGroup, 'sklereid', 'Sklerenkim: Sklereid (Sel Batu)', '#b45309', new THREE.Vector3(0.4, 0.45, 0.2), 'right');
+
+        const fibGroup = new THREE.Group();
+        fibGroup.position.set(2.25, -0.85, 0.1);
+        for (let f = 0; f < 3; f++) {
+          const fiber = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.14, 1.35, 10), ligninMat);
+          fiber.position.set((f - 1) * 0.24, 0, 0);
+          fibGroup.add(fiber);
+        }
+        this.rootGroup.add(fibGroup);
+        this.registerPart(fibGroup, 'serabut', 'Sklerenkim: Serabut (Fiber)', '#d97706', new THREE.Vector3(0.35, -0.45, 0.1), 'right');
+      }
+
+      // ---------------- 3D MODEL 2B: VASCULAR TISSUE (XYLEM & PHLOEM TUBES) ----------------
+      buildVascularTissue3D() {
+        this.clearScene();
+        this.resetCamera({ radius: 7.2, theta: 0.4, phi: 1.15, y: 0 });
+
+        const wallBump = this.textures.bump;
+
+        const tracGroup = new THREE.Group();
+        tracGroup.position.set(-2.0, 0, 0);
+        const tracMat = new THREE.MeshStandardMaterial({
+          color: 0xe11d48,
+          bumpMap: wallBump,
+          bumpScale: 0.04,
+          roughness: 0.55,
+          transparent: true,
+          opacity: 0.78
+        });
+        const tracBody = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.34, 2.7, 16), tracMat);
+        tracGroup.add(tracBody);
+        const pitMat = new THREE.MeshBasicMaterial({ color: 0x0b120f });
+        for (let p = -0.9; p <= 0.9; p += 0.36) {
+          const pit = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), pitMat);
+          pit.position.set(0.22, p, 0.12);
+          tracGroup.add(pit);
+        }
+        this.rootGroup.add(tracGroup);
+        this.registerPart(tracGroup, 'trakeid', 'Xilem: Trakeid Bernoktah', '#e11d48', new THREE.Vector3(-0.2, 0.9, 0.15), 'left');
+
+        const vesselGroup = new THREE.Group();
+        vesselGroup.position.set(-0.55, 0, 0);
+        const vesselMat = new THREE.MeshStandardMaterial({
+          color: 0x38bdf8,
+          bumpMap: wallBump,
+          bumpScale: 0.03,
+          roughness: 0.35,
+          transparent: true,
+          opacity: 0.45,
+          side: THREE.DoubleSide
+        });
+        const vesselTube = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 2.7, 28, 1, true), vesselMat);
+        vesselGroup.add(vesselTube);
+
+        const ringMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.5 });
+        for (let y = -1.1; y <= 1.1; y += 0.28) {
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.465, 0.025, 10, 28), ringMat);
+          ring.rotation.x = Math.PI / 2;
+          ring.position.y = y;
+          vesselGroup.add(ring);
+        }
+        const perfPlate = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.45, 24), ringMat);
+        perfPlate.rotation.x = Math.PI / 2;
+        vesselGroup.add(perfPlate);
+
+        const waterPartMat = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x0284c7, emissiveIntensity: 0.6 });
+        for (let i = 0; i < 14; i++) {
+          const drop = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), waterPartMat);
+          drop.position.set(
+            -0.55 + Math.cos(i * 1.3) * 0.22,
+            -1.2 + (i / 14) * 2.4,
+            Math.sin(i * 1.3) * 0.22
+          );
+          this.rootGroup.add(drop);
+          this.animatedParticles.push({ mesh: drop, speed: 0.022, minY: -1.25, maxY: 1.25 });
+        }
+
+        this.rootGroup.add(vesselGroup);
+        this.registerPart(vesselGroup, 'vessel', 'Xilem: Unsur Pembuluh & Lempeng Perforasi', '#38bdf8', new THREE.Vector3(0, 1.25, 0.35), 'left');
+
+        const sieveGroup = new THREE.Group();
+        sieveGroup.position.set(0.95, 0, 0);
+        const sieveMat = new THREE.MeshStandardMaterial({
+          color: 0x14b8a6,
+          roughness: 0.35,
+          transparent: true,
+          opacity: 0.45,
+          side: THREE.DoubleSide
+        });
+        const sieveTube = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 2.7, 24, 1, true), sieveMat);
+        sieveGroup.add(sieveTube);
+
+        const plateMat = new THREE.MeshStandardMaterial({ color: 0x2dd4bf, roughness: 0.4, side: THREE.DoubleSide });
+        const sievePlate = new THREE.Mesh(new THREE.CircleGeometry(0.37, 24), plateMat);
+        sievePlate.rotation.x = Math.PI / 2;
+        sieveGroup.add(sievePlate);
+        for (let h = 0; h < 7; h++) {
+          const ang = (h / 6) * Math.PI * 2;
+          const r = h === 0 ? 0 : 0.19;
+          const pore = new THREE.Mesh(new THREE.CircleGeometry(0.048, 10), pitMat);
+          pore.rotation.x = Math.PI / 2;
+          pore.position.set(Math.cos(ang) * r, 0.005, Math.sin(ang) * r);
+          sieveGroup.add(pore);
+        }
+
+        const sucMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xb45309, emissiveIntensity: 0.55 });
+        for (let i = 0; i < 12; i++) {
+          const suc = new THREE.Mesh(new THREE.OctahedronGeometry(0.08, 0), sucMat);
+          suc.position.set(
+            0.95 + Math.cos(i * 1.7) * 0.18,
+            -1.2 + (i / 12) * 2.4,
+            Math.sin(i * 1.7) * 0.18
+          );
+          this.rootGroup.add(suc);
+          this.animatedParticles.push({ mesh: suc, speed: -0.016, minY: -1.25, maxY: 1.25 });
+        }
+
+        this.rootGroup.add(sieveGroup);
+        this.registerPart(sieveGroup, 'sieve_tube', 'Floem: Unsur Tapis & Lempeng Tapis', '#14b8a6', new THREE.Vector3(0.25, 1.15, 0.25), 'right');
+
+        const compGroup = new THREE.Group();
+        compGroup.position.set(1.62, 0, 0);
+        const compMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.55, roughness: 0.35 });
+        const compBody = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 2.55, 16), compMat);
+        compGroup.add(compBody);
+
+        const nuc = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 16), new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.3 }));
+        nuc.scale.set(0.85, 1.5, 0.85);
+        nuc.position.y = 0.25;
+        compGroup.add(nuc);
+
+        const mitoMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xca8a04, emissiveIntensity: 0.4 });
+        [-0.55, -0.15, 0.72].forEach(my => {
+          const mito = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), mitoMat);
+          mito.scale.set(0.8, 1.5, 0.8);
+          mito.position.set(0.04, my, 0.08);
+          compGroup.add(mito);
+        });
+
+        this.rootGroup.add(compGroup);
+        this.registerPart(compGroup, 'companion', 'Floem: Sel Pengiring (Bernukleus & ATP)', '#f59e0b', new THREE.Vector3(0.18, -0.35, 0.15), 'right');
+      }
+
+      // ---------------- 3D MODEL 2C: DERMAL TISSUE (EPIDERMIS & PERIDERM) ----------------
+      buildDermalTissue3D() {
+        this.clearScene();
+        this.resetCamera({ radius: 6.8, theta: 0.45, phi: 1.05, y: 0 });
+
+        const epiGroup = new THREE.Group();
+        epiGroup.position.set(-1.1, 0, 0);
+        const epiMat = new THREE.MeshStandardMaterial({ color: 0x34d399, roughness: 0.45 });
+        const epiBlock = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.45, 2.2), epiMat);
+        epiGroup.add(epiBlock);
+
+        const guardMat = new THREE.MeshStandardMaterial({ color: 0x059669, emissive: 0x064e3b, emissiveIntensity: 0.3 });
+        const g1 = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.09, 10, 20, Math.PI), guardMat);
+        g1.rotation.x = Math.PI / 2;
+        g1.position.set(-0.3, 0.25, 0.3);
+        epiGroup.add(g1);
+        const g2 = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.09, 10, 20, Math.PI), guardMat);
+        g2.rotation.x = Math.PI / 2;
+        g2.rotation.z = Math.PI;
+        g2.position.set(-0.3, 0.25, 0.3);
+        epiGroup.add(g2);
+
+        this.rootGroup.add(epiGroup);
+        this.registerPart(epiGroup, 'epidermis', 'Sel Epidermis & Stomata', '#34d399', new THREE.Vector3(-0.6, 0.25, 0.55), 'left');
+
+        const cutMat = new THREE.MeshPhysicalMaterial({
+          color: 0x67e8f9,
+          transparent: true,
+          opacity: 0.48,
+          roughness: 0.12,
+          clearcoat: 1.0
+        });
+        const cuticle = new THREE.Mesh(new THREE.BoxGeometry(2.62, 0.14, 2.22), cutMat);
+        cuticle.position.set(-1.1, 0.31, 0);
+        this.rootGroup.add(cuticle);
+        this.registerPart(cuticle, 'kutikula', 'Kutikula Lilin (Kutin)', '#67e8f9', new THREE.Vector3(-1.1, 0.1, -0.7), 'left');
+
+        const triGroup = new THREE.Group();
+        triGroup.position.set(-0.4, 0.36, -0.35);
+        const triMat = new THREE.MeshStandardMaterial({ color: 0xd1fae5, transparent: true, opacity: 0.85, roughness: 0.25 });
+        const hair1 = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.95, 12), triMat);
+        hair1.position.y = 0.45;
+        hair1.rotation.z = -0.2;
+        triGroup.add(hair1);
+        const glandStalk = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.65, 10), triMat);
+        glandStalk.position.set(0.45, 0.32, 0.3);
+        triGroup.add(glandStalk);
+        const glandHead = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 14), new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0x92400e, emissiveIntensity: 0.4 }));
+        glandHead.position.set(0.45, 0.68, 0.3);
+        triGroup.add(glandHead);
+        this.rootGroup.add(triGroup);
+        this.registerPart(triGroup, 'trikoma', 'Trikoma (Rambut & Kelenjar)', '#a7f3d0', new THREE.Vector3(0.45, 0.72, 0.3), 'right');
+
+        const periGroup = new THREE.Group();
+        periGroup.position.set(1.65, 0.15, 0);
+        const corkMat = new THREE.MeshStandardMaterial({ color: 0x92400e, bumpMap: this.textures.bark, bumpScale: 0.05, roughness: 0.82 });
+        const phellogenMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.4 });
+        const corkLayer = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.65, 2.0), corkMat);
+        corkLayer.position.y = 0.35;
+        periGroup.add(corkLayer);
+        const phellogenLayer = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.16, 2.02), phellogenMat);
+        periGroup.add(phellogenLayer);
+        const phellodermLayer = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.35, 2.0), new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.6 }));
+        phellodermLayer.position.y = -0.25;
+        periGroup.add(phellodermLayer);
+        this.rootGroup.add(periGroup);
+        this.registerPart(periGroup, 'periderm_dermal', 'Periderm (Gabus Suberin & Felogen)', '#d97706', new THREE.Vector3(0.55, 0.4, 0.4), 'right');
+      }
+
+      // ---------------- 3D MODEL 3A: LEAF ANATOMY CUBE (DICOT VS MONOCOT) ----------------
+      buildLeafAnatomy3D(variant = 'dikotil') {
+        this.clearScene();
+        this.resetCamera({ radius: 6.8, theta: 0.58, phi: 1.05, y: 0 });
+
+        const W = 3.2, D = 2.6;
+
+        const topGroup = new THREE.Group();
+        const cutMat = new THREE.MeshPhysicalMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.42, roughness: 0.1, clearcoat: 1 });
+        const cutMesh = new THREE.Mesh(new THREE.BoxGeometry(W, 0.12, D), cutMat);
+        cutMesh.position.y = 1.25;
+        topGroup.add(cutMesh);
+
+        const epiMat = new THREE.MeshStandardMaterial({ color: 0x6ee7b7, transparent: true, opacity: 0.72, roughness: 0.35 });
+        const upEpi = new THREE.Mesh(new THREE.BoxGeometry(W, 0.24, D), epiMat);
+        upEpi.position.y = 1.07;
+        topGroup.add(upEpi);
+        this.rootGroup.add(topGroup);
+        this.registerPart(topGroup, 'leaf_cuticle', 'Kutikula & Epidermis Atas', '#67e8f9', new THREE.Vector3(-1.3, 1.22, 0.9), 'left');
+
+        const palGroup = new THREE.Group();
+        const palMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.38 });
+        const chloroDotMat = new THREE.MeshStandardMaterial({ color: 0x064e3b, roughness: 0.2 });
+
+        if (variant === 'dikotil') {
+          for (let x = -1.35; x <= 1.35; x += 0.34) {
+            for (let z = -1.05; z <= 1.05; z += 0.34) {
+              const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.82, 12), palMat);
+              cyl.position.set(x, 0.52, z);
+              palGroup.add(cyl);
+              if (Math.abs(z) > 0.85 || Math.abs(x) > 1.15) {
+                const dot = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), chloroDotMat);
+                dot.position.set(x + 0.12, 0.55, z + 0.08);
+                palGroup.add(dot);
+              }
+            }
+          }
+          this.rootGroup.add(palGroup);
+          this.registerPart(palGroup, 'palisade', 'Mesofil Palisade (Rapat Kloroplas)', '#10b981', new THREE.Vector3(-1.35, 0.55, -0.7), 'left');
+
+          const spongyGroup = new THREE.Group();
+          const spongyMat = new THREE.MeshStandardMaterial({ color: 0x34d399, roughness: 0.45 });
+          for (let x = -1.25; x <= 1.25; x += 0.52) {
+            for (let z = -0.95; z <= 0.95; z += 0.52) {
+              if (Math.abs(x) < 0.55 && Math.abs(z) < 0.55) continue;
+              const blob = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 1), spongyMat);
+              blob.position.set(x + Math.sin(z * 4) * 0.08, -0.35 + Math.cos(x * 3) * 0.14, z);
+              spongyGroup.add(blob);
+            }
+          }
+          this.rootGroup.add(spongyGroup);
+          this.registerPart(spongyGroup, 'spons', 'Mesofil Spons & Ruang Udara', '#34d399', new THREE.Vector3(1.25, -0.35, 0.85), 'right');
+        } else {
+          for (let y = -0.45; y <= 0.65; y += 0.36) {
+            for (let x = -1.3; x <= 1.3; x += 0.42) {
+              for (let z = -1.0; z <= 1.0; z += 0.42) {
+                if (Math.abs(x) < 0.58 && Math.abs(y - 0.1) < 0.48) continue;
+                const cell = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), palMat);
+                cell.position.set(x, y, z);
+                palGroup.add(cell);
+              }
+            }
+          }
+          this.rootGroup.add(palGroup);
+          this.registerPart(palGroup, 'palisade', 'Mesofil Seragam (Monokotil)', '#10b981', new THREE.Vector3(-1.3, 0.45, -0.7), 'left');
+        }
+
+        const bundleGroup = new THREE.Group();
+        bundleGroup.position.set(0, 0.05, 0);
+        const sheathMat = new THREE.MeshStandardMaterial({
+          color: 0xfef08a,
+          transparent: true,
+          opacity: 0.45,
+          roughness: 0.4,
+          side: THREE.DoubleSide
+        });
+        const sheath = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, D + 0.06, 24, 1, true), sheathMat);
+        sheath.rotation.x = Math.PI / 2;
+        bundleGroup.add(sheath);
+
+        const xylMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0369a1, emissiveIntensity: 0.35 });
+        [-0.18, 0, 0.18].forEach(bx => {
+          const xTube = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, D + 0.08, 14), xylMat);
+          xTube.rotation.x = Math.PI / 2;
+          xTube.position.set(bx, 0.18, 0);
+          bundleGroup.add(xTube);
+        });
+
+        const phlMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0x92400e, emissiveIntensity: 0.35 });
+        [-0.16, 0, 0.16].forEach(bx => {
+          const pTube = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, D + 0.08, 14), phlMat);
+          pTube.rotation.x = Math.PI / 2;
+          pTube.position.set(bx, -0.18, 0);
+          bundleGroup.add(pTube);
+        });
+
+        this.rootGroup.add(bundleGroup);
+        this.registerPart(bundleGroup, 'bundle', 'Berkas Pembuluh (Xilem Atas, Floem Bawah)', '#38bdf8', new THREE.Vector3(0.45, 0.15, 1.25), 'right');
+
+        const lowGroup = new THREE.Group();
+        const lowEpi = new THREE.Mesh(new THREE.BoxGeometry(W, 0.22, D), epiMat);
+        lowEpi.position.y = -0.95;
+        lowGroup.add(lowEpi);
+
+        const guardMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0x78350f, emissiveIntensity: 0.35 });
+        const stomaPositions = [[-0.85, 0.85], [0.85, 0.85], [-0.85, -0.85], [0.85, -0.85]];
+        stomaPositions.forEach(([sx, sz]) => {
+          if (variant === 'dikotil') {
+            const gL = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.06, 8, 16, Math.PI), guardMat);
+            gL.rotation.x = Math.PI / 2;
+            gL.position.set(sx, -1.07, sz);
+            lowGroup.add(gL);
+            const gR = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.06, 8, 16, Math.PI), guardMat);
+            gR.rotation.x = Math.PI / 2;
+            gR.rotation.z = Math.PI;
+            gR.position.set(sx, -1.07, sz);
+            lowGroup.add(gR);
+          } else {
+            [-0.08, 0.08].forEach(dx => {
+              const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.34, 8), guardMat);
+              bar.rotation.x = Math.PI / 2;
+              bar.position.set(sx + dx, -1.07, sz);
+              lowGroup.add(bar);
+              [-0.16, 0.16].forEach(dz => {
+                const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 10), guardMat);
+                bulb.position.set(sx + dx, -1.07, sz + dz);
+                lowGroup.add(bulb);
+              });
+            });
+          }
+        });
+
+        this.rootGroup.add(lowGroup);
+        const stomaLabel = variant === 'dikotil'
+          ? 'Epidermis Bawah & Stomata (Ginjal)'
+          : 'Epidermis Bawah & Stomata (Halter)';
+        this.registerPart(lowGroup, 'stomata_leaf', stomaLabel, '#fbbf24', new THREE.Vector3(-0.85, -1.06, 0.85), 'left');
+      }
+
+      renderFrame(width, height) {
+        if (this.canvas.width !== Math.floor(width * this.renderer.getPixelRatio()) ||
+            this.canvas.height !== Math.floor(height * this.renderer.getPixelRatio())) {
+          this.renderer.setSize(width, height, false);
+          this.camera.aspect = width / height;
+          this.camera.updateProjectionMatrix();
+        }
+
+        this.spherical.radius += (this.targetSpherical.radius - this.spherical.radius) * 0.12;
+        this.spherical.theta += (this.targetSpherical.theta - this.spherical.theta) * 0.12;
+        this.spherical.phi += (this.targetSpherical.phi - this.spherical.phi) * 0.12;
+
+        const { radius, theta, phi } = this.spherical;
+        this.camera.position.set(
+          this.targetCenter.x + radius * Math.sin(phi) * Math.sin(theta),
+          this.targetCenter.y + radius * Math.cos(phi),
+          this.targetCenter.z + radius * Math.sin(phi) * Math.cos(theta)
+        );
+        this.camera.lookAt(this.targetCenter);
+
+        this.animatedParticles.forEach(p => {
+          p.mesh.position.y += p.speed;
+          if (p.speed > 0 && p.mesh.position.y > p.maxY) p.mesh.position.y = p.minY;
+          if (p.speed < 0 && p.mesh.position.y < p.minY) p.mesh.position.y = p.maxY;
+        });
+
+        this.renderer.render(this.scene, this.camera);
+
+        const projected = [];
+        const tempV = new THREE.Vector3();
+        this.anchorNodes.forEach(node => {
+          node.obj.getWorldPosition(tempV);
+          tempV.project(this.camera);
+          if (tempV.z < 1) {
+            projected.push({
+              id: node.id,
+              label: node.label,
+              color: node.color,
+              side: node.side,
+              x: (tempV.x * 0.5 + 0.5) * width,
+              y: (-tempV.y * 0.5 + 0.5) * height
+            });
+          }
+        });
+        return projected;
+      }
+    }
+
+    // ----------------------------------------------------------------------------
+    // 5. HIGH-DPI 2D MICROSCOPIC & PHYSIOLOGICAL SIMULATION RENDERER
+    // ----------------------------------------------------------------------------
+    class Canvas2DRenderer {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+      }
+
+      draw(subViewId, optionValue, stepIndex, time, width, height) {
+        const dpr = window.devicePixelRatio || 1;
+        if (this.canvas.width !== Math.floor(width * dpr) || this.canvas.height !== Math.floor(height * dpr)) {
+          this.canvas.width = Math.floor(width * dpr);
+          this.canvas.height = Math.floor(height * dpr);
+        }
+        const ctx = this.ctx;
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, width, height);
+
+        let anchors = [];
+        const cx = width * 0.5;
+        const cy = height * 0.5;
+
+        if (subViewId === '1B') {
+          anchors = optionValue === 'pucuk'
+            ? this.drawShootApicalMeristem(ctx, cx, cy, width, height, time)
+            : this.drawRootPrimaryGrowth(ctx, cx, cy, width, height, time);
+        } else if (subViewId === '2A' && optionValue === '2d') {
+          anchors = this.drawGroundTissue2D(ctx, cx, cy, width, height);
+        } else if (subViewId === '2B' && optionValue === '2d') {
+          anchors = this.drawVascularTissue2D(ctx, cx, cy, width, height, time);
+        } else if (subViewId === '2C' && optionValue === '2d') {
+          anchors = this.drawDermalTissue2D(ctx, cx, cy, width, height);
+        } else if (subViewId === '3B') {
+          anchors = this.drawStomataMechanism(ctx, cx, cy, width, height, stepIndex, time);
+        } else if (subViewId === '3C') {
+          anchors = optionValue === 'absisi'
+            ? this.drawLeafAbscission(ctx, cx, cy, width, height, time)
+            : this.drawTranspirationVsGuttation(ctx, cx, cy, width, height, time);
+        } else if (subViewId === '4A') {
+          anchors = this.drawXylemCohesionTension(ctx, cx, cy, width, height, stepIndex, time);
+        } else if (subViewId === '4B') {
+          anchors = this.drawPhloemPressureFlow(ctx, cx, cy, width, height, stepIndex, time);
+        } else if (subViewId === '5A') {
+          anchors = this.drawRootApoplastSymplast(ctx, cx, cy, width, height, optionValue, time);
+        } else if (subViewId === '5B') {
+          if (optionValue === 'mikoriza') anchors = this.drawMycorrhizae(ctx, cx, cy, width, height, time);
+          else if (optionValue === 'rhizobium') anchors = this.drawRhizobiumNodule(ctx, cx, cy, width, height, time);
+          else anchors = this.drawCationExchange(ctx, cx, cy, width, height, time);
+        }
+
+        ctx.restore();
+        return anchors;
+      }
+
+      roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      drawArrow(ctx, x1, y1, x2, y2, color, lineWidth = 2, headSize = 7) {
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - headSize * Math.cos(angle - Math.PI / 6), y2 - headSize * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - headSize * Math.cos(angle + Math.PI / 6), y2 - headSize * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // ---------------- 1B-1: ROOT PRIMARY GROWTH ----------------
+      drawRootPrimaryGrowth(ctx, cx, cy, w, h, t) {
+        const scale = Math.min(w / 620, h / 520, 1.15);
+        const topY = cy - 175 * scale;
+        const botY = cy + 190 * scale;
+        const halfW = 86 * scale;
+
+        ctx.beginPath();
+        ctx.moveTo(cx - halfW, topY);
+        ctx.lineTo(cx - halfW, cy + 90 * scale);
+        ctx.quadraticCurveTo(cx - halfW, botY - 15 * scale, cx, botY);
+        ctx.quadraticCurveTo(cx + halfW, botY - 15 * scale, cx + halfW, cy + 90 * scale);
+        ctx.lineTo(cx + halfW, topY);
+        ctx.closePath();
+        ctx.fillStyle = '#1d352a';
+        ctx.fill();
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        const zMatEnd = cy - 45 * scale;
+        const zElonEnd = cy + 65 * scale;
+        const zMerEnd = cy + 135 * scale;
+
+        ctx.fillStyle = 'rgba(225, 29, 72, 0.35)';
+        ctx.fillRect(cx - 22 * scale, topY, 44 * scale, zMatEnd - topY + 25 * scale);
+        ctx.fillStyle = '#e11d48';
+        ctx.fillRect(cx - 8 * scale, topY, 16 * scale, zMatEnd - topY + 10 * scale);
+        ctx.fillStyle = '#14b8a6';
+        ctx.fillRect(cx - 19 * scale, topY, 6 * scale, zMatEnd - topY + 10 * scale);
+        ctx.fillRect(cx + 13 * scale, topY, 6 * scale, zMatEnd - topY + 10 * scale);
+
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.2;
+        [-145, -110, -75].forEach(dy => {
+          const hy = cy + dy * scale;
+          ctx.beginPath();
+          ctx.moveTo(cx - halfW, hy);
+          ctx.quadraticCurveTo(cx - halfW - 35 * scale, hy - 6, cx - halfW - 62 * scale, hy - 2);
+          ctx.moveTo(cx + halfW, hy + 12 * scale);
+          ctx.quadraticCurveTo(cx + halfW + 35 * scale, hy + 6, cx + halfW + 62 * scale, hy + 10);
+          ctx.stroke();
+        });
+
+        for (let row = 0; row < 2; row++) {
+          for (let col = -2; col <= 2; col++) {
+            const cw = 26 * scale;
+            const ch = 46 * scale;
+            const x = cx + col * 29 * scale - cw / 2;
+            const y = zMatEnd + 8 * scale + row * 50 * scale;
+            ctx.strokeStyle = 'rgba(110, 231, 183, 0.45)';
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(x, y, cw, ch);
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+            ctx.fillRect(x + 4, y + 5, cw - 8, ch - 10);
+          }
+        }
+
+        const pulse = 0.75 + Math.sin(t * 4) * 0.25;
+        for (let r = 0; r < 4; r++) {
+          for (let c = -3; c <= 3; c++) {
+            if (Math.abs(c) === 3 && r > 1) continue;
+            const sz = 14 * scale;
+            const x = cx + c * 16 * scale - sz / 2;
+            const y = zElonEnd + 6 * scale + r * 15 * scale;
+            ctx.fillStyle = `rgba(16, 185, 129, ${0.28 * pulse})`;
+            ctx.fillRect(x, y, sz, sz);
+            ctx.strokeStyle = '#34d399';
+            ctx.strokeRect(x, y, sz, sz);
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(x + sz / 2, y + sz / 2, 2.6 * scale, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(cx - halfW + 6 * scale, zMerEnd);
+        ctx.quadraticCurveTo(cx - halfW + 10 * scale, botY - 12 * scale, cx, botY);
+        ctx.quadraticCurveTo(cx + halfW - 10 * scale, botY - 12 * scale, cx + halfW - 6 * scale, zMerEnd);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(217, 119, 6, 0.55)';
+        ctx.fill();
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(241, 245, 242, 0.3)';
+        [zMatEnd, zElonEnd, zMerEnd].forEach(zy => {
+          ctx.beginPath();
+          ctx.moveTo(cx - halfW - 15 * scale, zy);
+          ctx.lineTo(cx + halfW + 15 * scale, zy);
+          ctx.stroke();
+        });
+        ctx.setLineDash([]);
+
+        return [
+          { id: 'mat', label: 'Zona Pematangan & Diferensiasi', color: '#34d399', x: cx - halfW, y: cy - 115 * scale, side: 'left' },
+          { id: 'hair', label: 'Rambut Akar (Epidermis)', color: '#fbbf24', x: cx + halfW + 45 * scale, y: cy - 135 * scale, side: 'right' },
+          { id: 'xylem_p', label: 'Xilem & Floem Primer (Stele)', color: '#e11d48', x: cx, y: cy - 105 * scale, side: 'right' },
+          { id: 'elon', label: 'Zona Pemanjangan (Vakuola)', color: '#38bdf8', x: cx - halfW + 15 * scale, y: cy + 10 * scale, side: 'left' },
+          { id: 'mer', label: 'Meristem Apikal (Mitosis Aktif)', color: '#10b981', x: cx + 25 * scale, y: cy + 98 * scale, side: 'right' },
+          { id: 'cap', label: 'Tudung Akar (Root Cap)', color: '#f59e0b', x: cx, y: cy + 165 * scale, side: 'left' }
+        ];
+      }
+
+      // ---------------- 1B-2: SHOOT APICAL MERISTEM ----------------
+      drawShootApicalMeristem(ctx, cx, cy, w, h, t) {
+        const scale = Math.min(w / 620, h / 520, 1.15);
+        const baseY = cy + 165 * scale;
+
+        ctx.beginPath();
+        ctx.moveTo(cx - 85 * scale, baseY);
+        ctx.lineTo(cx - 75 * scale, cy - 30 * scale);
+        ctx.quadraticCurveTo(cx - 155 * scale, cy - 115 * scale, cx - 135 * scale, cy - 175 * scale);
+        ctx.quadraticCurveTo(cx - 95 * scale, cy - 115 * scale, cx - 55 * scale, cy - 55 * scale);
+        ctx.quadraticCurveTo(cx - 52 * scale, cy - 125 * scale, cx - 40 * scale, cy - 130 * scale);
+        ctx.quadraticCurveTo(cx - 32 * scale, cy - 95 * scale, cx - 28 * scale, cy - 85 * scale);
+        ctx.quadraticCurveTo(cx, cy - 122 * scale, cx + 28 * scale, cy - 85 * scale);
+        ctx.quadraticCurveTo(cx + 32 * scale, cy - 95 * scale, cx + 40 * scale, cy - 130 * scale);
+        ctx.quadraticCurveTo(cx + 52 * scale, cy - 125 * scale, cx + 55 * scale, cy - 55 * scale);
+        ctx.quadraticCurveTo(cx + 95 * scale, cy - 115 * scale, cx + 135 * scale, cy - 175 * scale);
+        ctx.quadraticCurveTo(cx + 155 * scale, cy - 115 * scale, cx + 75 * scale, cy - 30 * scale);
+        ctx.lineTo(cx + 85 * scale, baseY);
+        ctx.closePath();
+        ctx.fillStyle = '#183327';
+        ctx.fill();
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        const glow = 0.45 + Math.sin(t * 3.5) * 0.2;
+        ctx.beginPath();
+        ctx.arc(cx, cy - 82 * scale, 26 * scale, Math.PI, 0);
+        ctx.fillStyle = `rgba(16, 185, 129, ${glow})`;
+        ctx.fill();
+
+        [[-64, -48], [64, -48]].forEach(([ax, ay]) => {
+          ctx.beginPath();
+          ctx.arc(cx + ax * scale, cy + ay * scale, 11 * scale, 0, Math.PI * 2);
+          ctx.fillStyle = '#fbbf24';
+          ctx.fill();
+        });
+
+        ctx.strokeStyle = '#e11d48';
+        ctx.lineWidth = 4 * scale;
+        ctx.beginPath();
+        ctx.moveTo(cx - 25 * scale, baseY);
+        ctx.lineTo(cx - 22 * scale, cy - 55 * scale);
+        ctx.moveTo(cx + 25 * scale, baseY);
+        ctx.lineTo(cx + 22 * scale, cy - 55 * scale);
+        ctx.stroke();
+
+        return [
+          { id: 'dome', label: 'Kubah Meristem Apikal Pucuk', color: '#10b981', x: cx, y: cy - 98 * scale, side: 'left' },
+          { id: 'prim_daun', label: 'Primordia Daun', color: '#6ee7b7', x: cx + 42 * scale, y: cy - 115 * scale, side: 'right' },
+          { id: 'daun_muda', label: 'Daun Muda Berkembang', color: '#34d399', x: cx - 122 * scale, y: cy - 140 * scale, side: 'left' },
+          { id: 'prim_kuncup', label: 'Primordia Kuncup Aksilaris', color: '#fbbf24', x: cx + 64 * scale, y: cy - 48 * scale, side: 'right' },
+          { id: 'prokambium', label: 'Jaringan Prokambium (Pembuluh)', color: '#e11d48', x: cx - 24 * scale, y: cy + 55 * scale, side: 'left' }
+        ];
+      }
+
+      // ---------------- 2A 2D: GROUND TISSUE MICROSCOPIC ----------------
+      drawGroundTissue2D(ctx, cx, cy, w, h) {
+        const scale = Math.min(w / 680, h / 460, 1.1);
+        const colW = 165 * scale;
+
+        const px = cx - 190 * scale;
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.12)';
+        this.roundRect(ctx, px - colW / 2, cy - 135 * scale, colW, 270 * scale, 16);
+        ctx.fill();
+        [[-30, -55], [32, -45], [-28, 35], [30, 45]].forEach(([dx, dy]) => {
+          ctx.beginPath();
+          ctx.arc(px + dx * scale, cy + dy * scale, 32 * scale, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(52, 211, 153, 0.25)';
+          ctx.fill();
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(px + dx * scale, cy + dy * scale, 18 * scale, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+          ctx.fill();
+          ctx.fillStyle = '#10b981';
+          for (let a = 0; a < 5; a++) {
+            const ang = a * 1.25;
+            ctx.beginPath();
+            ctx.arc(px + dx * scale + Math.cos(ang) * 23 * scale, cy + dy * scale + Math.sin(ang) * 23 * scale, 3.5 * scale, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+
+        ctx.fillStyle = 'rgba(52, 211, 153, 0.12)';
+        this.roundRect(ctx, cx - colW / 2, cy - 135 * scale, colW, 270 * scale, 16);
+        ctx.fill();
+        [[-30, -45], [30, -45], [0, 35]].forEach(([dx, dy]) => {
+          const x = cx + dx * scale, y = cy + dy * scale, r = 34 * scale;
+          ctx.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * Math.PI * 2;
+            const vx = x + Math.cos(a) * r, vy = y + Math.sin(a) * r;
+            if (i === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
+          }
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(167, 243, 208, 0.28)';
+          ctx.fill();
+          ctx.strokeStyle = '#6ee7b7';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+          ctx.fillStyle = '#d1fae5';
+          for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.arc(x + Math.cos(a) * (r - 2), y + Math.sin(a) * (r - 2), 5 * scale, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+
+        const sx = cx + 190 * scale;
+        ctx.fillStyle = 'rgba(180, 83, 9, 0.16)';
+        this.roundRect(ctx, sx - colW / 2, cy - 135 * scale, colW, 270 * scale, 16);
+        ctx.fill();
+        [[-28, -45], [30, -40], [0, 45]].forEach(([dx, dy]) => {
+          const x = sx + dx * scale, y = cy + dy * scale;
+          ctx.beginPath();
+          ctx.arc(x, y, 33 * scale, 0, Math.PI * 2);
+          ctx.fillStyle = '#92400e';
+          ctx.fill();
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 4.5;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(x, y, 10 * scale, 0, Math.PI * 2);
+          ctx.fillStyle = '#0b120f';
+          ctx.fill();
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 1.2;
+          for (let p = 0; p < 6; p++) {
+            const a = (p / 6) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.moveTo(x + Math.cos(a) * 10 * scale, y + Math.sin(a) * 10 * scale);
+            ctx.lineTo(x + Math.cos(a) * 28 * scale, y + Math.sin(a) * 28 * scale);
+            ctx.stroke();
+          }
+        });
+
+        return [
+          { id: 'parenkim', label: 'Parenkim (Dinding Tipis & Vakuola)', color: '#10b981', x: px - 30 * scale, y: cy - 55 * scale, side: 'left' },
+          { id: 'kolenkim', label: 'Kolenkim (Penebalan Sudut Pektin)', color: '#6ee7b7', x: cx - 30 * scale, y: cy - 45 * scale, side: 'left' },
+          { id: 'sklereid', label: 'Sklerenkim (Dinding Lignin & Noktah)', color: '#f59e0b', x: sx + 30 * scale, y: cy - 40 * scale, side: 'right' }
+        ];
+      }
+
+      // ---------------- 2B 2D: VASCULAR TISSUE ORGANELLE DETAIL ----------------
+      drawVascularTissue2D(ctx, cx, cy, w, h, t) {
+        const scale = Math.min(w / 660, h / 460, 1.1);
+        const hTube = 270 * scale;
+        const topY = cy - hTube / 2;
+
+        const vx = cx - 105 * scale;
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+        ctx.fillRect(vx - 34 * scale, topY, 68 * scale, hTube);
+        ctx.strokeStyle = '#e11d48';
+        ctx.lineWidth = 5 * scale;
+        ctx.strokeRect(vx - 34 * scale, topY, 68 * scale, hTube);
+
+        ctx.fillStyle = '#e11d48';
+        ctx.fillRect(vx - 34 * scale, cy - 3 * scale, 22 * scale, 6 * scale);
+        ctx.fillRect(vx + 12 * scale, cy - 3 * scale, 22 * scale, 6 * scale);
+
+        for (let i = 0; i < 6; i++) {
+          const py = topY + hTube - (((t * 55 + i * 45) % hTube));
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(vx, py, 5 * scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const sx = cx + 55 * scale;
+        ctx.fillStyle = 'rgba(20, 184, 166, 0.16)';
+        ctx.fillRect(sx - 28 * scale, topY, 56 * scale, hTube);
+        ctx.strokeStyle = '#14b8a6';
+        ctx.lineWidth = 3 * scale;
+        ctx.strokeRect(sx - 28 * scale, topY, 56 * scale, hTube);
+
+        ctx.strokeStyle = '#2dd4bf';
+        ctx.lineWidth = 4 * scale;
+        ctx.setLineDash([7 * scale, 5 * scale]);
+        ctx.beginPath();
+        ctx.moveTo(sx - 28 * scale, cy);
+        ctx.lineTo(sx + 28 * scale, cy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        for (let i = 0; i < 6; i++) {
+          const py = topY + ((t * 42 + i * 45) % hTube);
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.arc(sx, py, 5 * scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const compX = cx + 112 * scale;
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.2)';
+        ctx.fillRect(compX - 22 * scale, topY + 12 * scale, 44 * scale, hTube - 24 * scale);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2.5 * scale;
+        ctx.strokeRect(compX - 22 * scale, topY + 12 * scale, 44 * scale, hTube - 24 * scale);
+
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.ellipse(compX, cy - 25 * scale, 10 * scale, 22 * scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2;
+        [-60, 0, 60].forEach(dy => {
+          ctx.beginPath();
+          ctx.moveTo(sx + 26 * scale, cy + dy * scale);
+          ctx.lineTo(compX - 20 * scale, cy + dy * scale);
+          ctx.stroke();
+        });
+
+        return [
+          { id: 'vessel', label: 'Xilem: Pembuluh & Lempeng Perforasi', color: '#38bdf8', x: vx - 34 * scale, y: cy - 35 * scale, side: 'left' },
+          { id: 'sieve_tube', label: 'Floem: Unsur & Lempeng Tapis', color: '#14b8a6', x: sx, y: cy, side: 'right' },
+          { id: 'companion', label: 'Sel Pengiring (Nukleus & Plasmodesmata)', color: '#f59e0b', x: compX + 22 * scale, y: cy - 25 * scale, side: 'right' }
+        ];
+      }
+
+      // ---------------- 2C 2D: DERMAL TISSUE MICROSCOPIC ----------------
+      drawDermalTissue2D(ctx, cx, cy, w, h) {
+        const scale = Math.min(w / 640, h / 450, 1.1);
+        const startX = cx - 210 * scale;
+        const blockW = 420 * scale;
+
+        ctx.fillStyle = 'rgba(103, 232, 249, 0.45)';
+        ctx.fillRect(startX, cy - 75 * scale, blockW, 14 * scale);
+
+        for (let i = 0; i < 6; i++) {
+          const ex = startX + i * 70 * scale;
+          if (i === 3) continue;
+          ctx.fillStyle = 'rgba(52, 211, 153, 0.25)';
+          ctx.fillRect(ex, cy - 61 * scale, 68 * scale, 38 * scale);
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 1.8;
+          ctx.strokeRect(ex, cy - 61 * scale, 68 * scale, 38 * scale);
+        }
+
+        const stX = startX + 3 * 70 * scale + 34 * scale;
+        ctx.fillStyle = '#10b981';
+        ctx.beginPath();
+        ctx.ellipse(stX - 15 * scale, cy - 42 * scale, 11 * scale, 18 * scale, 0, 0, Math.PI * 2);
+        ctx.ellipse(stX + 15 * scale, cy - 42 * scale, 11 * scale, 18 * scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(startX + 95 * scale, cy - 61 * scale);
+        ctx.lineTo(startX + 108 * scale, cy - 145 * scale);
+        ctx.lineTo(startX + 118 * scale, cy - 61 * scale);
+        ctx.closePath();
+        ctx.fillStyle = '#d1fae5';
+        ctx.fill();
+
+        for (let row = 0; row < 3; row++) {
+          for (let col = 0; col < 7; col++) {
+            const x = startX + col * 60 * scale;
+            const y = cy + 15 * scale + row * 28 * scale;
+            ctx.fillStyle = row === 1 ? 'rgba(16, 185, 129, 0.35)' : 'rgba(146, 64, 14, 0.55)';
+            ctx.fillRect(x, y, 58 * scale, 26 * scale);
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 1.4;
+            ctx.strokeRect(x, y, 58 * scale, 26 * scale);
+          }
+        }
+
+        return [
+          { id: 'trikoma', label: 'Trikoma Epidermis', color: '#a7f3d0', x: startX + 108 * scale, y: cy - 125 * scale, side: 'left' },
+          { id: 'kutikula', label: 'Kutikula Lilin (Kutin)', color: '#67e8f9', x: startX + 20 * scale, y: cy - 68 * scale, side: 'left' },
+          { id: 'epidermis', label: 'Epidermis & Sel Penjaga Stomata', color: '#34d399', x: stX + 15 * scale, y: cy - 42 * scale, side: 'right' },
+          { id: 'periderm_dermal', label: 'Periderm (Sel Gabus Bersuberin)', color: '#f59e0b', x: startX + 380 * scale, y: cy + 45 * scale, side: 'right' }
+        ];
+      }
+
+      // ---------------- 3B: STOMATA OPENING & CLOSING 5-STEP PROCESS ----------------
+      drawStomataMechanism(ctx, cx, cy, w, h, step, t) {
+        const scale = Math.min(w / 620, h / 460, 1.15);
+        const isOpen = step >= 3 && step <= 4;
+        const openness = step === 4 ? 1.0 : (step === 3 ? 0.55 : (step === 2 ? 0.2 : 0.06));
+
+        ctx.strokeStyle = 'rgba(110, 231, 183, 0.22)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 195 * scale, 145 * scale, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        if (step <= 4) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+          ctx.lineWidth = 2.5;
+          for (let r = -1; r <= 1; r++) {
+            const rx = cx + r * 75 * scale;
+            const wave = Math.sin(t * 6 + r) * 5;
+            ctx.beginPath();
+            ctx.moveTo(rx - 25 * scale, cy - 165 * scale);
+            ctx.lineTo(rx + wave, cy - 95 * scale);
+            ctx.stroke();
+          }
+        }
+
+        const bow = openness * 36 * scale;
+        const cellThickness = (34 + openness * 12) * scale;
+        const cellH = 115 * scale;
+
+        [-1, 1].forEach(dir => {
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - cellH);
+          ctx.bezierCurveTo(
+            cx + dir * (cellThickness + bow + 38 * scale), cy - cellH * 0.65,
+            cx + dir * (cellThickness + bow + 38 * scale), cy + cellH * 0.65,
+            cx, cy + cellH
+          );
+          ctx.bezierCurveTo(
+            cx + dir * (bow + 6 * scale), cy + cellH * 0.55,
+            cx + dir * (bow + 6 * scale), cy - cellH * 0.55,
+            cx, cy - cellH
+          );
+          ctx.closePath();
+
+          ctx.fillStyle = step === 5 ? 'rgba(217, 119, 6, 0.35)' : 'rgba(16, 185, 129, 0.38)';
+          ctx.fill();
+          ctx.strokeStyle = step === 5 ? '#f59e0b' : '#34d399';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - cellH);
+          ctx.bezierCurveTo(
+            cx + dir * (bow + 6 * scale), cy - cellH * 0.55,
+            cx + dir * (bow + 6 * scale), cy + cellH * 0.55,
+            cx, cy + cellH
+          );
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 4.5 * scale;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.ellipse(cx + dir * (bow * 0.7 + 26 * scale), cy, (14 + openness * 8) * scale, 58 * scale, 0, 0, Math.PI * 2);
+          ctx.fillStyle = step === 5 ? 'rgba(56, 189, 248, 0.15)' : 'rgba(56, 189, 248, 0.42)';
+          ctx.fill();
+          ctx.restore();
+        });
+
+        if (step === 2) {
+          for (let i = 0; i < 6; i++) {
+            const dir = i % 2 === 0 ? -1 : 1;
+            const prog = (t * 0.8 + i * 0.2) % 1;
+            const px = cx + dir * (58 + prog * 48) * scale;
+            const py = cy + ((i - 2.5) * 32) * scale;
+            this.drawIonBadge(ctx, px, py, 'H+', '#f43f5e', scale);
+          }
+        } else if (step === 3) {
+          for (let i = 0; i < 6; i++) {
+            const dir = i % 2 === 0 ? -1 : 1;
+            const prog = (t * 0.8 + i * 0.2) % 1;
+            const px = cx + dir * (108 - prog * 55) * scale;
+            const py = cy + ((i - 2.5) * 30) * scale;
+            this.drawIonBadge(ctx, px, py, i < 4 ? 'K+' : 'Cl-', '#fbbf24', scale);
+          }
+        } else if (step === 4) {
+          for (let i = 0; i < 6; i++) {
+            const dir = i % 2 === 0 ? -1 : 1;
+            const prog = (t * 0.9 + i * 0.2) % 1;
+            const px = cx + dir * (125 - prog * 60) * scale;
+            const py = cy + ((i - 2.5) * 28) * scale;
+            this.drawIonBadge(ctx, px, py, 'H₂O', '#38bdf8', scale);
+          }
+          const co2Y = cy - 45 * scale + ((t * 45) % (90 * scale));
+          this.drawIonBadge(ctx, cx, co2Y, 'CO₂', '#a3e635', scale);
+        } else if (step === 5) {
+          for (let i = 0; i < 6; i++) {
+            const dir = i % 2 === 0 ? -1 : 1;
+            const prog = (t * 0.85 + i * 0.2) % 1;
+            const px = cx + dir * (45 + prog * 70) * scale;
+            const py = cy + ((i - 2.5) * 28) * scale;
+            this.drawIonBadge(ctx, px, py, i % 2 === 0 ? 'K+' : 'H₂O', '#f97316', scale);
+          }
+        }
+
+        const anchors = [
+          { id: 'inner_wall', label: 'Dinding Dalam Tebal & Kaku', color: '#fef08a', x: cx - (bow + 6 * scale), y: cy - 45 * scale, side: 'left' },
+          { id: 'guard_vac', label: 'Vakuola Sel Penjaga', color: '#38bdf8', x: cx + (bow * 0.7 + 26 * scale), y: cy + 25 * scale, side: 'right' }
+        ];
+        if (step <= 4) {
+          anchors.push({ id: 'blue_light', label: 'Cahaya Biru (400–500 nm)', color: '#38bdf8', x: cx - 75 * scale, y: cy - 125 * scale, side: 'left' });
+        }
+        if (isOpen) {
+          anchors.push({ id: 'pore', label: 'Pori Stomata Terbuka (Difusi CO₂)', color: '#a3e635', x: cx, y: cy, side: 'right' });
+        }
+        return anchors;
+      }
+
+      drawIonBadge(ctx, x, y, text, color, scale) {
+        ctx.beginPath();
+        ctx.arc(x, y, 13 * scale, 0, Math.PI * 2);
+        ctx.fillStyle = '#0e1713';
+        ctx.fill();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.font = `700 ${Math.max(9, 10 * scale)}px JetBrains Mono, monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, x, y);
+        ctx.textAlign = 'left';
+      }
+
+      // ============================================================================
+      // IMPROVED 3C-1: TRANSPIRATION (LEAF CROSS-SECTION + STOMA) VS GUTTATION (LEAF MARGIN + HYDATHODE)
+      // ============================================================================
+      drawTranspirationVsGuttation(ctx, cx, cy, w, h, t) {
+        const scale = Math.min(w / 680, h / 470, 1.12);
+        const cardW = 230 * scale;
+        const cardH = 290 * scale;
+
+        // ---------------- LEFT PANEL: TRANSPIRATION (DAYTIME CROSS-SECTION) ----------------
+        const lx = cx - 135 * scale;
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.1)';
+        this.roundRect(ctx, lx - cardW / 2, cy - cardH / 2, cardW, cardH, 18);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Panel Header Badge
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = `700 ${11 * scale}px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText('☀ SIANG HARI: TRANSPIRASI', lx, cy - cardH / 2 + 22 * scale);
+
+        // Sun rays on upper-left
+        ctx.beginPath();
+        ctx.arc(lx - 78 * scale, cy - 95 * scale, 12 * scale, 0, Math.PI * 2);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
+        ctx.lineWidth = 1.8;
+        [0.3, 0.6, 0.9].forEach(ang => {
+          ctx.beginPath();
+          ctx.moveTo(lx - 78 * scale + Math.cos(ang) * 16 * scale, cy - 95 * scale + Math.sin(ang) * 16 * scale);
+          ctx.lineTo(lx - 78 * scale + Math.cos(ang) * 32 * scale, cy - 95 * scale + Math.sin(ang) * 32 * scale);
+          ctx.stroke();
+        });
+
+        // Cross-section of Leaf Mesophyll & Lower Epidermis Stoma
+        const leafTop = cy - 68 * scale;
+        const leafBot = cy + 28 * scale;
+
+        // Upper Cuticle & Epidermis
+        ctx.fillStyle = '#67e8f9';
+        ctx.fillRect(lx - 90 * scale, leafTop - 5 * scale, 180 * scale, 5 * scale);
+        ctx.fillStyle = '#34d399';
+        ctx.fillRect(lx - 90 * scale, leafTop, 180 * scale, 14 * scale);
+
+        // Palisade Mesophyll Cells (Vertical green columns)
+        for (let i = -3; i <= 3; i++) {
+          const px = lx + i * 24 * scale - 9 * scale;
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.55)';
+          this.roundRect(ctx, px, leafTop + 16 * scale, 18 * scale, 34 * scale, 5);
+          ctx.fill();
+          ctx.strokeStyle = '#6ee7b7';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+
+        // Spongy Mesophyll Cells (Irregular rounded cells with blue water film)
+        const spongyPos = [[-62, -4], [-18, -8], [26, -2], [65, -6], [-42, 12], [44, 10]];
+        spongyPos.forEach(([dx, dy]) => {
+          ctx.beginPath();
+          ctx.arc(lx + dx * scale, cy + dy * scale, 13 * scale, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(52, 211, 153, 0.42)';
+          ctx.fill();
+          // Thin blue water film coating mesophyll walls
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        });
+
+        // Lower Epidermis with Open Stoma in center
+        ctx.fillStyle = '#059669';
+        ctx.fillRect(lx - 90 * scale, leafBot, 66 * scale, 14 * scale);
+        ctx.fillRect(lx + 24 * scale, leafBot, 66 * scale, 14 * scale);
+        // Kidney-shaped guard cells flanking open stomatal pore
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.ellipse(lx - 16 * scale, leafBot + 7 * scale, 9 * scale, 11 * scale, 0, 0, Math.PI * 2);
+        ctx.ellipse(lx + 16 * scale, leafBot + 7 * scale, 9 * scale, 11 * scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Evaporating Water Vapor Molecules (H2O gas) exiting Stoma downward/outward
+        for (let i = 0; i < 6; i++) {
+          const prog = (t * 0.75 + i * 0.17) % 1;
+          const vy = leafBot + 14 * scale + prog * 72 * scale;
+          const vx = lx + Math.sin(prog * 5 + i * 1.4) * (12 + prog * 28) * scale;
+          ctx.fillStyle = `rgba(125, 211, 252, ${1 - prog * 0.85})`;
+          ctx.beginPath();
+          ctx.arc(vx, vy, (3.5 + prog * 4) * scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#7dd3fc';
+        ctx.font = `600 ${10 * scale}px JetBrains Mono, monospace`;
+        ctx.fillText('Uap H₂O (Gas)', lx, leafBot + 96 * scale);
+
+        // ---------------- RIGHT PANEL: GUTTATION (SERRATED LEAF MARGIN + HYDATHODE) ----------------
+        const rx = cx + 135 * scale;
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.1)';
+        this.roundRect(ctx, rx - cardW / 2, cy - cardH / 2, cardW, cardH, 18);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = `700 ${11 * scale}px Inter, sans-serif`;
+        ctx.fillText('🌙 MALAM / PAGI: GUTASI', rx, cy - cardH / 2 + 22 * scale);
+
+        // Detailed Serrated Green Leaf Blade & Margin Tooth
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(rx - 95 * scale, cy + 75 * scale);
+        ctx.quadraticCurveTo(rx - 85 * scale, cy - 25 * scale, rx - 35 * scale, cy - 68 * scale);
+        // Leaf marginal tooth pointing toward hydathode
+        ctx.lineTo(rx + 28 * scale, cy - 22 * scale);
+        // Serrated lower margin
+        ctx.quadraticCurveTo(rx + 10 * scale, cy + 12 * scale, rx + 22 * scale, cy + 26 * scale);
+        ctx.quadraticCurveTo(rx - 12 * scale, cy + 52 * scale, rx - 95 * scale, cy + 75 * scale);
+        ctx.closePath();
+
+        const leafGrad = ctx.createLinearGradient(rx - 95 * scale, cy + 75 * scale, rx + 28 * scale, cy - 22 * scale);
+        leafGrad.addColorStop(0, '#065f46');
+        leafGrad.addColorStop(1, '#10b981');
+        ctx.fillStyle = leafGrad;
+        ctx.fill();
+        ctx.strokeStyle = '#6ee7b7';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Leaf Veins + Red Xylem Tracheid leading directly to Hydathode at Leaf Tip
+        ctx.strokeStyle = 'rgba(167, 243, 208, 0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(rx - 82 * scale, cy + 55 * scale);
+        ctx.lineTo(rx - 30 * scale, cy - 42 * scale);
+        ctx.moveTo(rx - 52 * scale, cy + 32 * scale);
+        ctx.lineTo(rx - 5 * scale, cy + 18 * scale);
+        ctx.stroke();
+
+        // Xylem vessel inside main vein ending in Epithem & Hydathode pore
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 4 * scale;
+        ctx.beginPath();
+        ctx.moveTo(rx - 88 * scale, cy + 62 * scale);
+        ctx.quadraticCurveTo(rx - 30 * scale, cy + 15 * scale, rx + 22 * scale, cy - 20 * scale);
+        ctx.stroke();
+
+        // Epithem tissue & Hydathode pore at tooth tip
+        ctx.beginPath();
+        ctx.arc(rx + 23 * scale, cy - 20 * scale, 6.5 * scale, 0, Math.PI * 2);
+        ctx.fillStyle = '#fef08a';
+        ctx.fill();
+        ctx.restore();
+
+        // Realistic Teardrop Liquid Water Droplet (Gutasi) hanging from Hydathode!
+        const dropPulse = 1 + Math.sin(t * 2.8) * 0.14;
+        const dx = rx + 42 * scale;
+        const dy = cy - 4 * scale;
+        const dr = 14 * scale * dropPulse;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(rx + 26 * scale, cy - 19 * scale);
+        ctx.bezierCurveTo(dx + dr * 1.2, dy - dr * 0.2, dx + dr * 1.1, dy + dr * 1.35, dx, dy + dr * 1.35);
+        ctx.bezierCurveTo(dx - dr * 1.1, dy + dr * 1.35, dx - dr * 0.8, dy + dr * 0.1, rx + 26 * scale, cy - 19 * scale);
+        ctx.closePath();
+
+        const dropGrad = ctx.createRadialGradient(dx - 3 * scale, dy + 2 * scale, 2, dx, dy + 5 * scale, dr * 1.4);
+        dropGrad.addColorStop(0, '#e0f2fe');
+        dropGrad.addColorStop(0.5, '#38bdf8');
+        dropGrad.addColorStop(1, '#0284c7');
+        ctx.fillStyle = dropGrad;
+        ctx.fill();
+        ctx.strokeStyle = '#bae6fd';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        // Specular water highlight
+        ctx.beginPath();
+        ctx.ellipse(dx - 3 * scale, dy + 4 * scale, 3 * scale, 5 * scale, -0.3, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+        ctx.fill();
+        ctx.restore();
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = `600 ${10 * scale}px JetBrains Mono, monospace`;
+        ctx.fillText('Tetes Air Cair (Tekanan Akar)', rx, leafBot + 96 * scale);
+        ctx.textAlign = 'left';
+
+        return [
+          { id: 'trans_mesofil', label: 'Mesofil Spons & Film Air', color: '#34d399', x: lx - 62 * scale, y: cy - 4 * scale, side: 'left' },
+          { id: 'trans_vapor', label: 'Transpirasi: Uap Air via Stomata', color: '#7dd3fc', x: lx - 12 * scale, y: leafBot + 48 * scale, side: 'left' },
+          { id: 'gut_hyd', label: 'Hidatoda & Ujung Xilem Daun', color: '#f43f5e', x: rx + 23 * scale, y: cy - 20 * scale, side: 'right' },
+          { id: 'gut_drop', label: 'Gutasi: Tetes Air Cair (Pagi/Malam)', color: '#38bdf8', x: dx + 10 * scale, y: dy + 8 * scale, side: 'right' }
+        ];
+      }
+
+      // ============================================================================
+      // IMPROVED 3C-2: LEAF ABSCISSION ZONE (BRANCH, AXILLARY BUD, CORK & SEPARATION LAYER)
+      // ============================================================================
+      drawLeafAbscission(ctx, cx, cy, w, h, t) {
+        const scale = Math.min(w / 660, h / 460, 1.12);
+        const branchX = cx - 155 * scale;
+        const branchW = 64 * scale;
+
+        // 1. Woody Branch Segment on Left with Bark Texture
+        ctx.fillStyle = '#5c3317';
+        this.roundRect(ctx, branchX, cy - 155 * scale, branchW, 310 * scale, 10);
+        ctx.fill();
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        // Bark longitudinal fissures & vascular core hint
+        ctx.strokeStyle = 'rgba(217, 119, 6, 0.35)';
+        ctx.lineWidth = 1.5;
+        [-18, 0, 16].forEach(bx => {
+          ctx.beginPath();
+          ctx.moveTo(branchX + branchW / 2 + bx * scale, cy - 140 * scale);
+          ctx.lineTo(branchX + branchW / 2 + bx * scale, cy + 140 * scale);
+          ctx.stroke();
+        });
+
+        // 2. Dormant Axillary Bud (Kuncup Ketiak) just above the Petiole Base
+        ctx.beginPath();
+        ctx.moveTo(branchX + branchW, cy - 26 * scale);
+        ctx.quadraticCurveTo(branchX + branchW + 28 * scale, cy - 58 * scale, branchX + branchW + 34 * scale, cy - 68 * scale);
+        ctx.quadraticCurveTo(branchX + branchW + 10 * scale, cy - 62 * scale, branchX + branchW, cy - 46 * scale);
+        ctx.closePath();
+        ctx.fillStyle = '#10b981';
+        ctx.fill();
+        ctx.strokeStyle = '#6ee7b7';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // 3. Abscission Zone at Petiole Base
+        const zoneX = branchX + branchW;
+
+        // Layer A: Protective Cork Layer (Lapisan Pelindung Suberin) sealing the stem
+        ctx.fillStyle = '#f59e0b';
+        for (let r = -2; r <= 2; r++) {
+          ctx.fillRect(zoneX, cy + r * 9 * scale - 4 * scale, 14 * scale, 8 * scale);
+          ctx.strokeStyle = '#78350f';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(zoneX, cy + r * 9 * scale - 4 * scale, 14 * scale, 8 * scale);
+        }
+
+        // Layer B: Separation Layer (Lapisan Pemisah - Cells dissolving via Ethylene enzymes)
+        const sepGap = (Math.sin(t * 2.2) * 0.5 + 0.5) * 14 * scale;
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.75)';
+        for (let r = -2; r <= 2; r++) {
+          ctx.beginPath();
+          ctx.arc(zoneX + 19 * scale + sepGap * 0.3, cy + r * 9 * scale, 4 * scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 4. Detaching Petiole & Autumn Leaf Blade (with Midrib & Veins)
+        ctx.save();
+        ctx.translate(zoneX + 24 * scale + sepGap, cy + sepGap * 0.85);
+        ctx.rotate(sepGap * 0.012);
+
+        // Petiole (Tangkai Daun)
+        ctx.beginPath();
+        ctx.moveTo(0, -18 * scale);
+        ctx.quadraticCurveTo(35 * scale, -10 * scale, 72 * scale, -7 * scale);
+        ctx.lineTo(72 * scale, 7 * scale);
+        ctx.quadraticCurveTo(35 * scale, 10 * scale, 0, 18 * scale);
+        ctx.closePath();
+        ctx.fillStyle = '#d97706';
+        ctx.fill();
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Autumn Leaf Blade (Lamina with Carotenoids & Anthocyanins)
+        const bladeGrad = ctx.createLinearGradient(70 * scale, -85 * scale, 255 * scale, 85 * scale);
+        bladeGrad.addColorStop(0, '#eab308');
+        bladeGrad.addColorStop(0.5, '#ea580c');
+        bladeGrad.addColorStop(1, '#dc2626');
+
+        ctx.beginPath();
+        ctx.moveTo(70 * scale, 0);
+        ctx.bezierCurveTo(115 * scale, -92 * scale, 205 * scale, -78 * scale, 260 * scale, 0);
+        ctx.bezierCurveTo(205 * scale, 78 * scale, 115 * scale, 92 * scale, 70 * scale, 0);
+        ctx.closePath();
+        ctx.fillStyle = bladeGrad;
+        ctx.fill();
+        ctx.strokeStyle = '#fed7aa';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        // Leaf Midrib & Lateral Veins
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.65)';
+        ctx.lineWidth = 2.5 * scale;
+        ctx.beginPath();
+        ctx.moveTo(70 * scale, 0);
+        ctx.lineTo(248 * scale, 0);
+        ctx.stroke();
+
+        ctx.lineWidth = 1.4 * scale;
+        [105, 140, 175, 210].forEach(vx => {
+          const spanY = (250 - vx) * 0.34;
+          ctx.beginPath();
+          ctx.moveTo(vx * scale, 0);
+          ctx.quadraticCurveTo((vx + 15) * scale, -spanY * 0.6 * scale, (vx + 28) * scale, -spanY * scale);
+          ctx.moveTo(vx * scale, 0);
+          ctx.quadraticCurveTo((vx + 15) * scale, spanY * 0.6 * scale, (vx + 28) * scale, spanY * scale);
+          ctx.stroke();
+        });
+
+        ctx.restore();
+
+        return [
+          { id: 'ax_bud', label: 'Kuncup Aksilaris Dorman', color: '#34d399', x: branchX + branchW + 22 * scale, y: cy - 56 * scale, side: 'left' },
+          { id: 'cork_prot', label: 'Lapisan Pelindung Gabus (Suberin)', color: '#fbbf24', x: zoneX + 7 * scale, y: cy - 16 * scale, side: 'left' },
+          { id: 'sep_layer', label: 'Lapisan Pemisah (Enzim & Etilen)', color: '#f43f5e', x: zoneX + 20 * scale, y: cy + 18 * scale, side: 'left' },
+          { id: 'pigmen', label: 'Daun Gugur: Karotenoid & Antosianin', color: '#fb923c', x: zoneX + 195 * scale, y: cy - 15 * scale, side: 'right' }
+        ];
+      }
+
+      // ---------------- 4A: XYLEM COHESION-TENSION & WATER POTENTIAL ----------------
+      drawXylemCohesionTension(ctx, cx, cy, w, h, step, t) {
+        const scale = Math.min(w / 640, h / 500, 1.15);
+        const topY = cy - 165 * scale;
+        const botY = cy + 165 * scale;
+
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+        ctx.fillRect(cx - 32 * scale, topY + 35 * scale, 64 * scale, botY - topY - 60 * scale);
+        ctx.strokeStyle = '#e11d48';
+        ctx.lineWidth = 4 * scale;
+        ctx.strokeRect(cx - 32 * scale, topY + 35 * scale, 64 * scale, botY - topY - 60 * scale);
+
+        ctx.beginPath();
+        ctx.ellipse(cx, topY + 25 * scale, 115 * scale, 36 * scale, 0, 0, Math.PI * 2);
+        ctx.fillStyle = step === 1 ? 'rgba(16, 185, 129, 0.45)' : 'rgba(16, 185, 129, 0.25)';
+        ctx.fill();
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.ellipse(cx, botY - 18 * scale, 105 * scale, 32 * scale, 0, 0, Math.PI * 2);
+        ctx.fillStyle = step === 3 ? 'rgba(217, 119, 6, 0.45)' : 'rgba(217, 119, 6, 0.25)';
+        ctx.fill();
+        ctx.strokeStyle = '#f59e0b';
+        ctx.stroke();
+
+        const numDrops = 7;
+        const span = (botY - topY - 85 * scale);
+        for (let i = 0; i < numDrops; i++) {
+          const offset = ((t * 42 + i * (span / numDrops)) % span);
+          const wy = botY - 40 * scale - offset;
+          if (i < numDrops - 1) {
+            ctx.setLineDash([3, 3]);
+            ctx.strokeStyle = '#fef08a';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(cx, wy);
+            ctx.lineTo(cx, wy - 26 * scale);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+          ctx.strokeStyle = 'rgba(244, 63, 94, 0.7)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(cx, wy);
+          ctx.lineTo(cx + (i % 2 === 0 ? 30 : -30) * scale, wy);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(cx, wy, 7.5 * scale, 0, Math.PI * 2);
+          ctx.fillStyle = '#38bdf8';
+          ctx.fill();
+        }
+
+        for (let v = -1; v <= 1; v++) {
+          const prog = (t * 0.9 + (v + 1) * 0.3) % 1;
+          ctx.fillStyle = `rgba(125, 211, 252, ${1 - prog})`;
+          ctx.beginPath();
+          ctx.arc(cx + v * 35 * scale, topY - 5 * scale - prog * 38 * scale, 5 * scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        return [
+          { id: 'psi_atm', label: 'Atmosfer Kering: Ψ = -80 MPa', color: '#7dd3fc', x: cx + 35 * scale, y: topY - 22 * scale, side: 'right' },
+          { id: 'psi_daun', label: 'Daun (Transpirasi): Ψ = -1,5 MPa', color: '#34d399', x: cx - 75 * scale, y: topY + 25 * scale, side: 'left' },
+          { id: 'psi_batang', label: 'Xilem Batang (Kohesi-Adhesi): Ψ = -0,7 MPa', color: '#38bdf8', x: cx + 32 * scale, y: cy, side: 'right' },
+          { id: 'psi_akar', label: 'Xilem Akar: Ψ = -0,4 MPa', color: '#fbbf24', x: cx - 65 * scale, y: botY - 22 * scale, side: 'left' },
+          { id: 'psi_tanah', label: 'Larutan Tanah: Ψ = -0,1 MPa', color: '#d97706', x: cx + 75 * scale, y: botY - 8 * scale, side: 'right' }
+        ];
+      }
+
+      // ============================================================================
+      // IMPROVED 4B: PHLOEM PRESSURE-FLOW (MÜNCH HYPOTHESIS ANATOMICAL DIAGRAM)
+      // ============================================================================
+      drawPhloemPressureFlow(ctx, cx, cy, w, h, step, t) {
+        const scale = Math.min(w / 680, h / 500, 1.12);
+        const topY = cy - 148 * scale;
+        const botY = cy + 148 * scale;
+        const hCol = botY - topY;
+
+        // 1. LEFT TUBE: XYLEM VESSEL (with lignified spiral wall & blue water stream)
+        const xylX = cx - 95 * scale;
+        const xylW = 44 * scale;
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+        ctx.fillRect(xylX - xylW / 2, topY, xylW, hCol);
+        ctx.strokeStyle = '#e11d48';
+        ctx.lineWidth = 3.5 * scale;
+        ctx.strokeRect(xylX - xylW / 2, topY, xylW, hCol);
+
+        // Xylem water flow arrows
+        for (let i = 0; i < 4; i++) {
+          const wy = botY - 35 * scale - ((t * 36 + i * 68) % (hCol - 55 * scale));
+          this.drawArrow(ctx, xylX, wy + 12 * scale, xylX, wy - 12 * scale, '#38bdf8', 2, 6);
+        }
+
+        // 2. CENTER TUBE: PHLOEM SIEVE TUBE (2 Sieve Elements + Porous Sieve Plate)
+        const phlX = cx - 8 * scale;
+        const phlW = 58 * scale;
+        ctx.fillStyle = 'rgba(20, 184, 166, 0.22)';
+        this.roundRect(ctx, phlX - phlW / 2, topY, phlW, hCol, 10);
+        ctx.fill();
+        ctx.strokeStyle = '#14b8a6';
+        ctx.lineWidth = 3 * scale;
+        ctx.stroke();
+
+        // Perforated Sieve Plate (Lempeng Tapis) in the middle
+        ctx.fillStyle = '#0e1713';
+        ctx.fillRect(phlX - phlW / 2 + 2, cy - 4 * scale, phlW - 4, 8 * scale);
+        ctx.fillStyle = '#2dd4bf';
+        [-20, -6, 8, 22].forEach(dx => {
+          ctx.fillRect(phlX + dx * scale - 4 * scale, cy - 4 * scale, 6 * scale, 8 * scale);
+        });
+
+        // Turgor pressure outward arrows at Source end (Step 2+)
+        if (step >= 2) {
+          this.drawArrow(ctx, phlX - 10 * scale, topY + 38 * scale, phlX - 26 * scale, topY + 38 * scale, '#7dd3fc', 2, 5);
+          this.drawArrow(ctx, phlX + 10 * scale, topY + 38 * scale, phlX + 26 * scale, topY + 38 * scale, '#7dd3fc', 2, 5);
+        }
+
+        // 3. COMPANION CELL (Sel Pengiring) linking Source & Sieve Tube
+        const compX = cx + 44 * scale;
+        ctx.fillStyle = step === 1 ? 'rgba(245, 158, 11, 0.38)' : 'rgba(245, 158, 11, 0.2)';
+        this.roundRect(ctx, compX - 18 * scale, topY + 8 * scale, 36 * scale, 88 * scale, 10);
+        ctx.fill();
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        // Nucleus inside Companion Cell
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.ellipse(compX, topY + 66 * scale, 7 * scale, 14 * scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 4. TOP-RIGHT: SOURCE CELL (Sel Mesofil Daun with Leaf Shape & Chloroplasts)
+        const srcX = cx + 132 * scale;
+        const srcY = topY + 46 * scale;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(srcX - 48 * scale, srcY);
+        ctx.bezierCurveTo(srcX - 25 * scale, srcY - 46 * scale, srcX + 35 * scale, srcY - 42 * scale, srcX + 56 * scale, srcY);
+        ctx.bezierCurveTo(srcX + 35 * scale, srcY + 42 * scale, srcX - 25 * scale, srcY + 46 * scale, srcX - 48 * scale, srcY);
+        ctx.closePath();
+        ctx.fillStyle = step === 1 ? 'rgba(16, 185, 129, 0.45)' : 'rgba(16, 185, 129, 0.25)';
+        ctx.fill();
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Chloroplasts inside Leaf Source
+        ctx.fillStyle = '#10b981';
+        [[-15, -14], [12, -16], [24, 4], [-10, 15]].forEach(([dx, dy]) => {
+          ctx.beginPath();
+          ctx.ellipse(srcX + dx * scale, srcY + dy * scale, 8 * scale, 4.5 * scale, 0.3, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.restore();
+
+        // 5. BOTTOM-RIGHT: SINK CELL (Sel Penyimpan Akar with Starch Granules)
+        const sinkX = cx + 125 * scale;
+        const sinkY = botY - 46 * scale;
+        ctx.fillStyle = step === 4 ? 'rgba(217, 119, 6, 0.42)' : 'rgba(217, 119, 6, 0.22)';
+        this.roundRect(ctx, sinkX - 48 * scale, sinkY - 38 * scale, 96 * scale, 76 * scale, 18);
+        ctx.fill();
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Amyloplast Starch Granules (Butir Pati) inside Sink Cell
+        [[-22, -12], [18, -14], [0, 14], [24, 12]].forEach(([dx, dy]) => {
+          ctx.beginPath();
+          ctx.arc(sinkX + dx * scale, sinkY + dy * scale, 9 * scale, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(254, 240, 138, 0.45)';
+          ctx.fill();
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        });
+
+        // ANIMATED PHYSIOLOGICAL FLOWS PER STEP
+        // Step 1: Active Sucrose Loading (Leaf Source -> Companion Cell -> Phloem)
+        const p1 = (t * 0.85) % 1;
+        this.drawIonBadge(ctx, srcX - 25 * scale - p1 * 95 * scale, topY + 34 * scale, 'Sukrosa', '#fbbf24', scale * 0.85);
+
+        // Step 2: Water Osmosis (Xylem -> Phloem at Source)
+        if (step >= 2) {
+          const p2 = (t * 0.85) % 1;
+          this.drawIonBadge(ctx, xylX + 10 * scale + p2 * 78 * scale, topY + 62 * scale, 'H₂O', '#38bdf8', scale * 0.85);
+        }
+
+        // Step 3: Mass Bulk Flow Downward through Sieve Plate
+        if (step >= 3) {
+          for (let i = 0; i < 4; i++) {
+            const py = topY + 55 * scale + ((t * 52 + i * 52) % (hCol - 95 * scale));
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath();
+            ctx.arc(phlX, py, 6.5 * scale, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#0b120f';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+          }
+        }
+
+        // Step 4: Sucrose Unloading to Root Sink + Osmotic Return of H2O to Xylem
+        if (step >= 4) {
+          const p4 = (t * 0.85) % 1;
+          this.drawIonBadge(ctx, phlX + 20 * scale + p4 * 85 * scale, botY - 34 * scale, 'Sukrosa', '#fbbf24', scale * 0.85);
+          this.drawIonBadge(ctx, phlX - 18 * scale - p4 * 78 * scale, botY - 62 * scale, 'H₂O', '#38bdf8', scale * 0.85);
+        }
+
+        return [
+          { id: 'source', label: 'Sumber: Sel Mesofil Daun (Fotosintesis)', color: '#34d399', x: srcX + 20 * scale, y: srcY - 22 * scale, side: 'right' },
+          { id: 'comp_phl', label: 'Sel Pengiring (Pemuatan Aktif ATP)', color: '#f59e0b', x: compX + 16 * scale, y: topY + 66 * scale, side: 'right' },
+          { id: 'turgor_hi', label: 'Pembuluh Tapis (Turgor Tinggi)', color: '#14b8a6', x: phlX - 28 * scale, y: topY + 38 * scale, side: 'left' },
+          { id: 'xylem_ref', label: 'Pembuluh Xilem (Sirkulasi Air)', color: '#38bdf8', x: xylX - 22 * scale, y: cy, side: 'left' },
+          { id: 'sink', label: 'Pengguna / Sink: Sel Akar (Simpan Pati)', color: '#fde047', x: sinkX + 35 * scale, y: sinkY + 12 * scale, side: 'right' }
+        ];
+      }
+
+      // ---------------- 5A: ROOT CROSS-SECTION & APOPLAST VS SYMPLAST ----------------
+      drawRootApoplastSymplast(ctx, cx, cy, w, h, variant, t) {
+        const scale = Math.min(w / 660, h / 490, 1.1);
+        const R = 175 * scale;
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(52, 211, 153, 0.14)';
+        ctx.fill();
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(cx - R + 3, cy - 14 * scale);
+        ctx.lineTo(cx - R - 75 * scale, cy - 8 * scale);
+        ctx.quadraticCurveTo(cx - R - 85 * scale, cy, cx - R - 75 * scale, cy + 8 * scale);
+        ctx.lineTo(cx - R + 3, cy + 14 * scale);
+        ctx.fillStyle = 'rgba(52, 211, 153, 0.25)';
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, R * 0.85, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(110, 231, 183, 0.25)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        const endoR = R * 0.46;
+        ctx.beginPath();
+        ctx.arc(cx, cy, endoR, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(217, 119, 6, 0.15)';
+        ctx.fill();
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 5 * scale;
+        ctx.setLineDash([12 * scale, 5 * scale]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const periR = R * 0.38;
+        ctx.beginPath();
+        ctx.arc(cx, cy, periR, 0, Math.PI * 2);
+        ctx.strokeStyle = '#a3e635';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        if (variant === 'monokotil') {
+          ctx.beginPath();
+          ctx.arc(cx, cy, periR * 0.42, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(254, 240, 138, 0.35)';
+          ctx.fill();
+          for (let i = 0; i < 8; i++) {
+            const a = (i / 8) * Math.PI * 2;
+            const rx = cx + Math.cos(a) * periR * 0.68;
+            const ry = cy + Math.sin(a) * periR * 0.68;
+            ctx.beginPath();
+            ctx.arc(rx, ry, i % 2 === 0 ? 7.5 * scale : 5.5 * scale, 0, Math.PI * 2);
+            ctx.fillStyle = i % 2 === 0 ? '#e11d48' : '#14b8a6';
+            ctx.fill();
+          }
+        } else {
+          ctx.strokeStyle = '#e11d48';
+          ctx.lineWidth = 10 * scale;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(cx - periR * 0.65, cy - periR * 0.65);
+          ctx.lineTo(cx + periR * 0.65, cy + periR * 0.65);
+          ctx.moveTo(cx + periR * 0.65, cy - periR * 0.65);
+          ctx.lineTo(cx - periR * 0.65, cy + periR * 0.65);
+          ctx.stroke();
+
+          [[0, -0.62], [0.62, 0], [0, 0.62], [-0.62, 0]].forEach(([px, py]) => {
+            ctx.beginPath();
+            ctx.arc(cx + px * periR, cy + py * periR, 6.5 * scale, 0, Math.PI * 2);
+            ctx.fillStyle = '#14b8a6';
+            ctx.fill();
+          });
+        }
+
+        const startX = cx - R - 60 * scale;
+        const endX = cx - periR * 0.35;
+        const pathLen = endX - startX;
+
+        const caspX = cx - endoR;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(startX, cy - 10 * scale);
+        ctx.lineTo(caspX - 4 * scale, cy - 10 * scale);
+        ctx.lineTo(caspX + 6 * scale, cy - 2 * scale);
+        ctx.lineTo(endX, cy - 2 * scale);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.moveTo(startX, cy + 8 * scale);
+        ctx.lineTo(endX, cy + 8 * scale);
+        ctx.stroke();
+
+        const p = (t * 0.45) % 1;
+        const dotX = startX + p * pathLen;
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(dotX, dotX < caspX ? cy - 10 * scale : cy - 2 * scale, 4.5 * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(dotX, cy + 8 * scale, 4.5 * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        return [
+          { id: 'apoplast', label: 'Jalur Apoplas (Dinding Sel)', color: '#38bdf8', x: cx - R * 0.68, y: cy - 10 * scale, side: 'left' },
+          { id: 'symplast', label: 'Jalur Simplas (Plasmodesmata)', color: '#fbbf24', x: cx - R * 0.68, y: cy + 8 * scale, side: 'left' },
+          { id: 'caspari', label: 'Pita Kaspari (Endodermis Suberin)', color: '#d97706', x: cx + endoR * 0.7, y: cy - endoR * 0.7, side: 'right' },
+          { id: 'stele', label: variant === 'monokotil' ? 'Stele Monokotil (Empulur & Cincin)' : 'Stele Dikotil (Xilem Bintang)', color: '#e11d48', x: cx + 15 * scale, y: cy + 12 * scale, side: 'right' }
+        ];
+      }
+
+      // ============================================================================
+      // IMPROVED 5B-1: SOIL CATION EXCHANGE (CLAY MICELLE + ROOT EPIDERMIS & ROOT HAIR)
+      // ============================================================================
+      drawCationExchange(ctx, cx, cy, w, h, t) {
+        const scale = Math.min(w / 660, h / 470, 1.12);
+
+        // Soil Water Film Backdrop
+        ctx.beginPath();
+        ctx.ellipse(cx - 25 * scale, cy, 175 * scale, 130 * scale, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+        ctx.fill();
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 1. Layered Silicate Clay Particle (Partikel Lempung Bermuatan Negatif) on Left
+        const clayX = cx - 105 * scale;
+        ctx.beginPath();
+        ctx.ellipse(clayX, cy, 66 * scale, 56 * scale, -0.15, 0, Math.PI * 2);
+        ctx.fillStyle = '#5c3a21';
+        ctx.fill();
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Internal silicate mineral layers
+        ctx.strokeStyle = 'rgba(217, 119, 6, 0.45)';
+        ctx.lineWidth = 1.5;
+        [-22, -7, 8, 23].forEach(ly => {
+          ctx.beginPath();
+          ctx.moveTo(clayX - 46 * scale, cy + ly * scale);
+          ctx.lineTo(clayX + 46 * scale, cy + ly * scale);
+          ctx.stroke();
+        });
+
+        // Negative (−) electrostatic charges around Clay Micelle
+        ctx.fillStyle = '#f87171';
+        ctx.font = `700 ${13 * scale}px JetBrains Mono, monospace`;
+        [[-44, -26], [46, -24], [52, 18], [-42, 30], [0, -45]].forEach(([dx, dy]) => {
+          ctx.fillText('−', clayX + dx * scale - 4, cy + dy * scale + 4);
+        });
+
+        // 2. Root Epidermis Cell + Tubular Root Hair extending toward Clay Particle on Right
+        const epiX = cx + 145 * scale;
+        ctx.save();
+        ctx.beginPath();
+        // Epidermal cell body
+        ctx.moveTo(epiX - 25 * scale, cy - 115 * scale);
+        ctx.lineTo(epiX + 35 * scale, cy - 115 * scale);
+        ctx.lineTo(epiX + 35 * scale, cy + 115 * scale);
+        ctx.lineTo(epiX - 25 * scale, cy + 115 * scale);
+        // Tubular Root Hair outgrowth reaching left into soil
+        ctx.lineTo(epiX - 25 * scale, cy + 22 * scale);
+        ctx.lineTo(cx + 35 * scale, cy + 18 * scale);
+        ctx.quadraticCurveTo(cx + 18 * scale, cy, cx + 35 * scale, cy - 18 * scale);
+        ctx.lineTo(epiX - 25 * scale, cy - 22 * scale);
+        ctx.closePath();
+
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.28)';
+        ctx.fill();
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Nucleus & Vacuole inside Root Hair Cell
+        ctx.beginPath();
+        ctx.ellipse(epiX + 6 * scale, cy - 45 * scale, 12 * scale, 22 * scale, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.55)';
+        ctx.fill();
+        ctx.restore();
+
+        // Bound cations clinging to negative clay surface
+        this.drawIonBadge(ctx, clayX + 58 * scale, cy - 52 * scale, 'Ca²⁺', '#38bdf8', scale * 0.85);
+        this.drawIonBadge(ctx, clayX + 58 * scale, cy + 52 * scale, 'Mg²⁺', '#a3e635', scale * 0.85);
+
+        // 3. Animated Cation Exchange: H+ pumped out of Root Hair -> displaces K+ -> K+ absorbed into Root Hair
+        const p = (t * 0.65) % 1;
+        this.drawIonBadge(ctx, cx + 32 * scale - p * 82 * scale, cy - 28 * scale, 'H+', '#f43f5e', scale * 0.9);
+        this.drawIonBadge(ctx, clayX + 62 * scale + p * 88 * scale, cy + 28 * scale, 'K⁺', '#fbbf24', scale * 0.9);
+
+        return [
+          { id: 'clay', label: 'Partikel Lempung Bermuatan Negatif (−)', color: '#d97706', x: clayX - 45 * scale, y: cy, side: 'left' },
+          { id: 'h_pump', label: 'Pompa Proton Rambut Akar Melepas H⁺', color: '#f43f5e', x: cx - 5 * scale, y: cy - 28 * scale, side: 'left' },
+          { id: 'cation_in', label: 'Kation Bebas (K⁺, Ca²⁺) Diserap Akar', color: '#fbbf24', x: cx + 10 * scale, y: cy + 28 * scale, side: 'right' },
+          { id: 'root_hair_cell', label: 'Sel Epidermis & Rambut Akar', color: '#34d399', x: epiX + 25 * scale, y: cy - 45 * scale, side: 'right' }
+        ];
+      }
+
+      // ============================================================================
+      // IMPROVED 5B-2: MYCORRHIZAE SYMBIOSIS (ROOT CORTEX + MANTLE + ARBUSCULE + HYPHAE)
+      // ============================================================================
+      drawMycorrhizae(ctx, cx, cy, w, h, t) {
+        const scale = Math.min(w / 660, h / 470, 1.12);
+
+        // 1. Root Epidermis & Cortex Tissue Block on Left
+        const rootLeft = cx - 165 * scale;
+        const rootRight = cx + 25 * scale;
+        const rootTop = cy - 115 * scale;
+        const rootH = 230 * scale;
+
+        // Cortical Parenchyma Cells (2x3 grid of distinct plant cells)
+        for (let row = 0; row < 3; row++) {
+          for (let col = 0; col < 2; col++) {
+            const cw = 88 * scale;
+            const ch = 72 * scale;
+            const cellX = rootLeft + col * 92 * scale;
+            const cellY = rootTop + row * 76 * scale;
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.2)';
+            this.roundRect(ctx, cellX, cellY, cw, ch, 12);
+            ctx.fill();
+            ctx.strokeStyle = '#34d399';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Plant cell nucleus
+            if (!(row === 1 && col === 1)) {
+              ctx.beginPath();
+              ctx.arc(cellX + 22 * scale, cellY + 22 * scale, 6 * scale, 0, Math.PI * 2);
+              ctx.fillStyle = 'rgba(244, 63, 94, 0.55)';
+              ctx.fill();
+            }
+          }
+        }
+
+        // 2. Fungal Hyphal Mantle (Selubung Hifa Jamur) wrapping Root Surface
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.25)';
+        this.roundRect(ctx, rootRight - 4 * scale, rootTop - 6 * scale, 22 * scale, rootH + 12 * scale, 10);
+        ctx.fill();
+        ctx.strokeStyle = '#bae6fd';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // 3. Extensive Soil Mycelium Hyphae Network reaching far into Soil on Right
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 2.4;
+        const hyphaPaths = [
+          [rootRight + 16 * scale, cy - 75 * scale, cx + 115 * scale, cy - 105 * scale, cx + 195 * scale, cy - 125 * scale],
+          [rootRight + 16 * scale, cy - 25 * scale, cx + 120 * scale, cy - 35 * scale, cx + 210 * scale, cy - 18 * scale],
+          [rootRight + 16 * scale, cy + 25 * scale, cx + 110 * scale, cy + 45 * scale, cx + 198 * scale, cy + 68 * scale],
+          [rootRight + 16 * scale, cy + 78 * scale, cx + 100 * scale, cy + 105 * scale, cx + 175 * scale, cy + 132 * scale]
+        ];
+        hyphaPaths.forEach(([x1, y1, mx, my, x2, y2]) => {
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.quadraticCurveTo(mx, my, x2, y2);
+          ctx.stroke();
+          // Fine secondary hyphal forks
+          ctx.beginPath();
+          ctx.moveTo(mx, my);
+          ctx.lineTo(mx + 42 * scale, my - 24 * scale);
+          ctx.stroke();
+        });
+
+        // 4. Tree-like Arbuscule (Endomikoriza) branching inside central Cortex Cell
+        const arbBaseX = rootRight - 2 * scale;
+        const arbBaseY = cy;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3 * scale;
+        ctx.beginPath();
+        ctx.moveTo(arbBaseX, arbBaseY);
+        ctx.lineTo(arbBaseX - 36 * scale, arbBaseY);
+        ctx.stroke();
+
+        ctx.lineWidth = 2 * scale;
+        [[-32, -22], [-38, 0], [-30, 22]].forEach(([dx, dy]) => {
+          const bx = arbBaseX - 36 * scale + dx * scale;
+          const by = arbBaseY + dy * scale;
+          ctx.beginPath();
+          ctx.moveTo(arbBaseX - 36 * scale, arbBaseY);
+          ctx.lineTo(bx, by);
+          // Fine twigs of arbuscule
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx - 12 * scale, by - 8 * scale);
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx - 12 * scale, by + 8 * scale);
+          ctx.stroke();
+        });
+
+        // 5. Bidirectional Nutrient Exchange: PO4^3- & H2O (Soil -> Root) vs Sugars (Root -> Fungus)
+        const p = (t * 0.68) % 1;
+        this.drawIonBadge(ctx, cx + (175 - p * 215) * scale, cy - 22 * scale, 'PO₄³⁻', '#38bdf8', scale * 0.85);
+        this.drawIonBadge(ctx, cx + (-85 + p * 215) * scale, cy + 32 * scale, 'Gula', '#fbbf24', scale * 0.85);
+
+        return [
+          { id: 'arbuskula', label: 'Arbuskula Jamur (Pertukaran Hara)', color: '#38bdf8', x: arbBaseX - 58 * scale, y: arbBaseY - 12 * scale, side: 'left' },
+          { id: 'mantel', label: 'Selubung Mantel Hifa Jamur', color: '#bae6fd', x: rootRight + 8 * scale, y: rootTop + 18 * scale, side: 'right' },
+          { id: 'hifa', label: 'Miselium Hifa Eksternal di Tanah', color: '#e0f2fe', x: cx + 165 * scale, y: cy - 95 * scale, side: 'right' },
+          { id: 'gula_ex', label: 'Transfer Gula dari Korteks Akar', color: '#fbbf24', x: cx - 55 * scale, y: cy + 32 * scale, side: 'left' }
+        ];
+      }
+
+      // ============================================================================
+      // IMPROVED 5B-3: RHIZOBIUM ROOT NODULE (LEGUME ROOT + INFECTION THREAD + BACTEROIDS)
+      // ============================================================================
+      drawRhizobiumNodule(ctx, cx, cy, w, h, t) {
+        const scale = Math.min(w / 660, h / 470, 1.12);
+
+        // 1. Main Legume Root Axis on Left (with Epidermis & Central Vascular Stele)
+        const rootX = cx - 135 * scale;
+        const rootW = 68 * scale;
+        ctx.fillStyle = '#78350f';
+        this.roundRect(ctx, rootX, cy - 150 * scale, rootW, 300 * scale, 12);
+        ctx.fill();
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        // Central Vascular Stele (Xylem & Phloem) transporting fixed Nitrogen upward
+        ctx.fillStyle = 'rgba(225, 29, 72, 0.45)';
+        ctx.fillRect(rootX + 24 * scale, cy - 145 * scale, 20 * scale, 290 * scale);
+
+        // Curled Root Hair at top of nodule where Rhizobium infects
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 3 * scale;
+        ctx.beginPath();
+        ctx.moveTo(rootX + rootW, cy - 68 * scale);
+        ctx.quadraticCurveTo(rootX + rootW + 32 * scale, cy - 75 * scale, rootX + rootW + 24 * scale, cy - 58 * scale);
+        ctx.stroke();
+
+        // 2. Multi-lobed Root Nodule (Bintil Akar Legum) attached to Root Cortex
+        const nodX = cx + 22 * scale;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(rootX + rootW - 2 * scale, cy - 55 * scale);
+        ctx.bezierCurveTo(nodX + 35 * scale, cy - 95 * scale, nodX + 108 * scale, cy - 65 * scale, nodX + 105 * scale, cy);
+        ctx.bezierCurveTo(nodX + 108 * scale, cy + 65 * scale, nodX + 35 * scale, cy + 95 * scale, rootX + rootW - 2 * scale, cy + 55 * scale);
+        ctx.closePath();
+
+        // Pinkish-red interior due to Leghemoglobin (binds O2 to protect Nitrogenase)
+        const nodGrad = ctx.createRadialGradient(nodX + 20 * scale, cy, 12, nodX + 20 * scale, cy, 105 * scale);
+        nodGrad.addColorStop(0, 'rgba(244, 63, 94, 0.42)');
+        nodGrad.addColorStop(1, 'rgba(159, 18, 57, 0.32)');
+        ctx.fillStyle = nodGrad;
+        ctx.fill();
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 2.8;
+        ctx.stroke();
+        ctx.restore();
+
+        // 3. Tubular Infection Thread (Benang Infeksi) branching into Nodule Cells
+        ctx.strokeStyle = '#a3e635';
+        ctx.lineWidth = 3 * scale;
+        ctx.beginPath();
+        ctx.moveTo(rootX + rootW + 22 * scale, cy - 62 * scale);
+        ctx.quadraticCurveTo(rootX + rootW + 8 * scale, cy - 32 * scale, nodX + 18 * scale, cy - 12 * scale);
+        ctx.moveTo(nodX - 15 * scale, cy - 32 * scale);
+        ctx.lineTo(nodX + 32 * scale, cy + 24 * scale);
+        ctx.stroke();
+
+        // 4. Rod-Shaped Bacteroids (Rhizobium) inside Infected Nodule Cells
+        ctx.fillStyle = '#fda4af';
+        const bacteroids = [
+          [-12, -32, 0.3], [32, -36, -0.4], [58, -12, 0.5],
+          [48, 26, -0.3], [8, 34, 0.4], [-18, 12, -0.5], [18, 4, 0.2]
+        ];
+        bacteroids.forEach(([bx, by, rot]) => {
+          ctx.save();
+          ctx.translate(nodX + bx * scale, cy + by * scale);
+          ctx.rotate(rot);
+          this.roundRect(ctx, -10 * scale, -4 * scale, 20 * scale, 8 * scale, 4);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        // 5. Nitrogen Fixation Animation: Atmospheric N2 -> Ammonia (NH3) -> Root Vascular Stele
+        const p = (t * 0.65) % 1;
+        this.drawIonBadge(ctx, nodX + 135 * scale - p * 85 * scale, cy - 24 * scale, 'N₂', '#38bdf8', scale * 0.9);
+        this.drawIonBadge(ctx, nodX + 15 * scale - p * 105 * scale, cy + 26 * scale, 'NH₃', '#34d399', scale * 0.9);
+
+        return [
+          { id: 'benang_inf', label: 'Rambut Akar & Benang Infeksi', color: '#a3e635', x: rootX + rootW + 18 * scale, y: cy - 60 * scale, side: 'left' },
+          { id: 'stele_n', label: 'Stele Akar (Angkut Asam Amino)', color: '#fb7185', x: rootX + 34 * scale, y: cy + 85 * scale, side: 'left' },
+          { id: 'bakteroid', label: 'Bakteroid Rhizobium & Leghemoglobin', color: '#fda4af', x: nodX + 45 * scale, y: cy - 36 * scale, side: 'right' },
+          { id: 'fiksasi', label: 'Fiksasi N₂ Udara → Amonia (NH₃)', color: '#34d399', x: nodX + 95 * scale, y: cy - 24 * scale, side: 'right' }
+        ];
+      }
+    }
+
+    // ----------------------------------------------------------------------------
+    // 6. MAIN APPLICATION CONTROLLER
+    // ----------------------------------------------------------------------------
+    class BioPlantApp {
+      constructor() {
+        this.activeModuleIdx = 0;
+        this.activeSubViewIdx = 0;
+        this.activeToggleOption = null;
+        this.selectedPartId = null;
+        this.activeStep = 1;
+        this.autoPlay = true;
+        this.lastStepAdvance = performance.now();
+
+        this.wrapper = document.getElementById('viewport-wrapper');
+        this.threeMgr = new ThreeSceneManager(document.getElementById('canvas-3d'));
+        this.canvas2D = new Canvas2DRenderer(document.getElementById('canvas-2d'));
+        this.labelMgr = new SpatialLabelManager(document.getElementById('canvas-labels'));
+
+        this.initNavigation();
+        this.loadCurrentView();
+        this.startLoop();
+      }
+
+      initNavigation() {
+        const nav = document.getElementById('module-tabs');
+        nav.innerHTML = CURRICULUM.map((mod, idx) => `
+          <button
+            onclick="app.setModule(${idx})"
+            data-mod-idx="${idx}"
+            class="mod-tab btn-interactive shrink-0 px-3 py-1.5 rounded-xl text-xs font-medium border transition-all ${
+              idx === 0
+                ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200 shadow-sm'
+                : 'bg-botanical-850/70 border-transparent text-ivory/70 hover:text-ivory hover:bg-botanical-800'
+            }"
+          >
+            ${mod.shortTitle}
+          </button>
+        `).join('');
+      }
+
+      setModule(idx) {
+        this.activeModuleIdx = idx;
+        this.activeSubViewIdx = 0;
+        this.selectedPartId = null;
+        this.activeStep = 1;
+        this.lastStepAdvance = performance.now();
+
+        document.querySelectorAll('.mod-tab').forEach((btn, i) => {
+          if (i === idx) {
+            btn.className = 'mod-tab btn-interactive shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 shadow-sm';
+          } else {
+            btn.className = 'mod-tab btn-interactive shrink-0 px-3 py-1.5 rounded-xl text-xs font-medium bg-botanical-850/70 border border-transparent text-ivory/70 hover:text-ivory hover:bg-botanical-800';
+          }
+        });
+
+        this.loadCurrentView();
+      }
+
+      setSubView(subIdx) {
+        this.activeSubViewIdx = subIdx;
+        this.selectedPartId = null;
+        this.activeStep = 1;
+        this.lastStepAdvance = performance.now();
+        this.loadCurrentView();
+      }
+
+      setToggleOption(optId) {
+        this.activeToggleOption = optId;
+        this.rebuildVisualContent();
+        this.renderContextualToggles();
+        this.renderSidebar();
+      }
+
+      selectPart(partId) {
+        this.selectedPartId = (this.selectedPartId === partId) ? null : partId;
+        this.renderSidebar();
+      }
+
+      toggleLabels() {
+        this.labelMgr.visible = !this.labelMgr.visible;
+        const desktopText = document.getElementById('label-toggle-text');
+        const dot1 = document.getElementById('label-dot');
+        const dot2 = document.getElementById('label-dot-mobile');
+        if (desktopText) desktopText.textContent = this.labelMgr.visible ? 'Label: Aktif' : 'Label: Sembunyi';
+        [dot1, dot2].forEach(d => {
+          if (d) d.style.opacity = this.labelMgr.visible ? '1' : '0.25';
+        });
+      }
+
+      resetCamera() {
+        const sub = this.getCurrentSubView();
+        if (sub.id === '1A') this.threeMgr.resetCamera({ radius: 9.2, theta: 0.38, phi: 1.24, y: 0.1 });
+        else if (sub.id === '1C') this.threeMgr.resetCamera({ radius: 6.8, theta: 0.55, phi: 1.05, y: 0 });
+        else if (sub.id === '2A' || sub.id === '2B' || sub.id === '2C') this.threeMgr.resetCamera({ radius: 7.2, theta: 0.4, phi: 1.15, y: 0 });
+        else if (sub.id === '3A') this.threeMgr.resetCamera({ radius: 6.8, theta: 0.58, phi: 1.05, y: 0 });
+        else this.threeMgr.resetCamera();
+      }
+
+      prevStep() {
+        const sub = this.getCurrentSubView();
+        if (!sub.isProcess) return;
+        this.activeStep = this.activeStep > 1 ? this.activeStep - 1 : sub.steps.length;
+        this.lastStepAdvance = performance.now();
+        this.updateProcessControls();
+        this.renderSidebar();
+      }
+
+      nextStep() {
+        const sub = this.getCurrentSubView();
+        if (!sub.isProcess) return;
+        this.activeStep = this.activeStep < sub.steps.length ? this.activeStep + 1 : 1;
+        this.lastStepAdvance = performance.now();
+        this.updateProcessControls();
+        this.renderSidebar();
+      }
+
+      toggleAutoPlay() {
+        this.autoPlay = !this.autoPlay;
+        this.lastStepAdvance = performance.now();
+        this.updateProcessControls();
+      }
+
+      getCurrentModule() {
+        return CURRICULUM[this.activeModuleIdx];
+      }
+
+      getCurrentSubView() {
+        return this.getCurrentModule().subViews[this.activeSubViewIdx];
+      }
+
+      loadCurrentView() {
+        const mod = this.getCurrentModule();
+        const sub = this.getCurrentSubView();
+
+        this.activeToggleOption = sub.toggleOptions ? sub.toggleOptions[0].id : null;
+
+        const subTabs = document.getElementById('subview-tabs');
+        subTabs.innerHTML = mod.subViews.map((sv, idx) => `
+          <button
+            onclick="app.setSubView(${idx})"
+            class="btn-interactive px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-medium transition-all ${
+              idx === this.activeSubViewIdx
+                ? 'bg-emerald-500 text-botanical-950 font-semibold shadow-sm'
+                : 'text-ivory/75 hover:text-ivory hover:bg-white/5'
+            }"
+          >
+            ${sv.title}
+          </button>
+        `).join('');
+
+        this.renderContextualToggles();
+        this.updateProcessControls();
+        this.rebuildVisualContent();
+        this.renderSidebar();
+
+        const hintEl = document.getElementById('viewport-hint-text');
+        if (hintEl) hintEl.textContent = sub.hint;
+      }
+
+      renderContextualToggles() {
+        const sub = this.getCurrentSubView();
+        const group = document.getElementById('contextual-toggle-group');
+        if (!sub.toggleOptions || sub.toggleOptions.length === 0) {
+          group.classList.add('hidden');
+          group.innerHTML = '';
+          return;
+        }
+        group.classList.remove('hidden');
+        group.innerHTML = sub.toggleOptions.map(opt => `
+          <button
+            onclick="app.setToggleOption('${opt.id}')"
+            class="btn-interactive px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-medium transition-all ${
+              this.activeToggleOption === opt.id
+                ? 'bg-amber-400/20 border border-amber-300/50 text-amber-200 font-semibold'
+                : 'text-ivory/70 hover:text-ivory'
+            }"
+          >
+            ${opt.label}
+          </button>
+        `).join('');
+      }
+
+      updateProcessControls() {
+        const sub = this.getCurrentSubView();
+        const bar = document.getElementById('process-control-bar');
+        const hint = document.getElementById('viewport-hint');
+        if (!sub.isProcess) {
+          bar.classList.add('hidden');
+          if (hint) hint.classList.remove('sm:hidden');
+          return;
+        }
+        bar.classList.remove('hidden');
+        if (hint) hint.classList.add('sm:hidden');
+
+        const badge = document.getElementById('step-indicator-badge');
+        if (badge) badge.textContent = `Tahap ${this.activeStep} / ${sub.steps.length}`;
+
+        const icon = document.getElementById('autoplay-icon');
+        const text = document.getElementById('autoplay-text');
+        if (icon) icon.textContent = this.autoPlay ? '⏸' : '▶';
+        if (text) text.textContent = this.autoPlay ? 'Jeda Otomatis' : 'Putar Otomatis';
+      }
+
+      rebuildVisualContent() {
+        const sub = this.getCurrentSubView();
+        const c3d = document.getElementById('canvas-3d');
+        const c2d = document.getElementById('canvas-2d');
+        const btnResetDesktop = document.getElementById('btn-reset-cam');
+        const btnResetMobile = document.getElementById('btn-reset-cam-mobile');
+
+        const is3DActive = sub.mode === '3d' || (sub.mode === 'hybrid' && this.activeToggleOption === '3d');
+
+        if (is3DActive) {
+          c3d.style.opacity = '1';
+          c3d.style.pointerEvents = 'auto';
+          c2d.style.opacity = '0';
+          if (btnResetDesktop) btnResetDesktop.classList.remove('hidden');
+          if (btnResetMobile) btnResetMobile.classList.remove('hidden');
+
+          if (sub.id === '1A') this.threeMgr.buildVascularPlant();
+          else if (sub.id === '1C') this.threeMgr.buildWoodyStemCutaway();
+          else if (sub.id === '2A') this.threeMgr.buildGroundTissue3D();
+          else if (sub.id === '2B') this.threeMgr.buildVascularTissue3D();
+          else if (sub.id === '2C') this.threeMgr.buildDermalTissue3D();
+          else if (sub.id === '3A') this.threeMgr.buildLeafAnatomy3D(this.activeToggleOption || 'dikotil');
+        } else {
+          c3d.style.opacity = '0';
+          c3d.style.pointerEvents = 'none';
+          c2d.style.opacity = '1';
+          if (btnResetDesktop) btnResetDesktop.classList.add('hidden');
+          if (btnResetMobile) btnResetMobile.classList.add('hidden');
+          this.threeMgr.clearScene();
+        }
+      }
+
+      renderSidebar() {
+        const mod = this.getCurrentModule();
+        const sub = this.getCurrentSubView();
+        const container = document.getElementById('sidebar-content');
+
+        let html = `
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold tracking-wider uppercase bg-emerald-500/15 text-emerald-300 border border-emerald-400/25 mb-1.5">
+              ${mod.fullTitle}
+            </span>
+            <h2 class="text-base sm:text-lg font-bold text-ivory leading-snug">
+              ${sub.title}
+            </h2>
+          </div>
+        `;
+
+        if (sub.isProcess && sub.steps) {
+          const st = sub.steps[this.activeStep - 1];
+          html += `
+            <div class="p-3.5 rounded-2xl bg-gradient-to-br from-emerald-950/90 to-botanical-800 border border-emerald-400/35 shadow-lg space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 font-mono text-[11px] font-semibold">
+                  Tahap ${st.num} dari ${sub.steps.length}
+                </span>
+                <span class="text-[11px] font-medium text-amber-300">
+                  ${st.badge}
+                </span>
+              </div>
+              <h3 class="text-sm font-bold text-ivory leading-snug">
+                ${st.title}
+              </h3>
+              <p class="text-xs text-ivory/85 leading-relaxed">
+                ${st.desc}
+              </p>
+            </div>
+
+            <div class="space-y-1.5">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-200/55">
+                Alur Tahapan Fisiologis
+              </p>
+              ${sub.steps.map(s => `
+                <button
+                  onclick="app.jumpToStep(${s.num})"
+                  class="w-full text-left p-2.5 rounded-xl border transition-all flex items-start gap-2.5 ${
+                    s.num === this.activeStep
+                      ? 'bg-emerald-500/15 border-emerald-400/45 text-ivory'
+                      : 'bg-botanical-900/50 border-white/5 text-ivory/65 hover:text-ivory hover:bg-botanical-800/60'
+                  }"
+                >
+                  <span class="w-5 h-5 rounded-full shrink-0 flex items-center justify-center font-mono text-[11px] font-bold ${
+                    s.num === this.activeStep ? 'bg-emerald-400 text-botanical-950' : 'bg-white/10 text-ivory/75'
+                  }">
+                    ${s.num}
+                  </span>
+                  <span class="text-xs font-medium leading-tight pt-0.5">${s.title.replace(/^Tahap \d+:\s*/, '')}</span>
+                </button>
+              `).join('')}
+            </div>
+          `;
+        } else {
+          html += `
+            <p class="text-xs text-ivory/80 leading-relaxed bg-botanical-900/60 p-3 rounded-xl border border-white/5">
+              ${sub.summary}
+            </p>
+          `;
+
+          if (sub.parts && sub.parts.length > 0) {
+            html += `
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-200/60">
+                    Struktur &amp; Fungsi Utama
+                  </p>
+                  <span class="text-[10px] text-ivory/45">Klik untuk sorot</span>
+                </div>
+                <div class="space-y-1.5">
+                  ${sub.parts.map(p => {
+                    const isSel = this.selectedPartId === p.id;
+                    return `
+                      <div
+                        onclick="app.selectPart('${p.id}')"
+                        class="cursor-pointer p-2.5 rounded-xl border transition-all ${
+                          isSel
+                            ? 'bg-emerald-950/90 border-emerald-400/60 shadow-md'
+                            : 'bg-botanical-900/45 border-white/5 hover:border-emerald-400/25 hover:bg-botanical-800/55'
+                        }"
+                      >
+                        <div class="flex items-center gap-2">
+                          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${p.color}"></span>
+                          <span class="text-xs font-semibold text-ivory">${p.name}</span>
+                        </div>
+                        <p class="text-[11.5px] text-ivory/75 leading-relaxed mt-1.5 pl-4.5">
+                          ${p.desc}
+                        </p>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `;
+          } else {
+            html += this.getComparativeNotesHTML(sub.id, this.activeToggleOption);
+          }
+        }
+
+        container.innerHTML = html;
+      }
+
+      jumpToStep(stepNum) {
+        this.activeStep = stepNum;
+        this.lastStepAdvance = performance.now();
+        this.updateProcessControls();
+        this.renderSidebar();
+      }
+
+      getComparativeNotesHTML(subId, opt) {
+        const notes = {
+          '1B': opt === 'pucuk' ? [
+            { title: 'Kubah Meristem Apikal (Tunica-Corpus)', color: '#10b981', text: 'Sel meristem aktif membelah di ujung pucuk untuk menambah tinggi batang dan menghasilkan primordia daun secara periodik.' },
+            { title: 'Primordia Daun & Kuncup Aksilaris', color: '#fbbf24', text: 'Tonjolan lateral di sisi meristem apikal yang berkembang menjadi daun muda pelindung pucuk serta bakal tunas cabang di ketiak daun.' },
+            { title: 'Jaringan Prokambium', color: '#e11d48', text: 'Untaian sel meristem memanjang yang berdiferensiasi menjadi berkas pembuluh primer (xilem & floem) batang.' }
+          ] : [
+            { title: 'Tudung Akar (Root Cap)', color: '#f59e0b', text: 'Melindungi meristem apikal dari gesekan partikel tanah dan mensekresikan lendir polisakarida (mucigel) pelumas pertumbuhan.' },
+            { title: 'Zona Pembelahan & Pemanjangan', color: '#38bdf8', text: 'Meristem apikal terus membelah secara mitosis; di atasnya, sel menyerap air ke vakuola sehingga memanjang hingga 10 kali lipat.' },
+            { title: 'Zona Pematangan / Diferensiasi', color: '#34d399', text: 'Sel berdiferensiasi menjadi epidermis berambut akar, korteks, endodermis, serta silinder pusat xilem dan floem primer.' }
+          ],
+          '3C': opt === 'absisi' ? [
+            { title: 'Perubahan Rasio Auksin & Etilen', color: '#f43f5e', text: 'Menurunnya produksi auksin pada daun tua meningkatkan kepekaan sel zona absisi terhadap hormon etilen yang memicu enzim pemecah dinding sel.' },
+            { title: 'Degradasi Klorofil', color: '#fb923c', text: 'Klorofil hijau terurai sehingga pigmen karotenoid (kuning-jingga) dan antosianin (merah) tampak jelas sebelum daun gugur.' },
+            { title: 'Lapisan Pelindung Gabus (Suberin)', color: '#fbbf24', text: 'Sebelum tangkai daun terlepas, sel di sisi batang membentuk lapisan gabus bersuberin untuk menutup bekas luka dari patogen.' }
+          ] : [
+            { title: 'Transpirasi (Penguapan Stomata)', color: '#7dd3fc', text: 'Kehilangan air dalam bentuk uap melalui pori stomata pada siang hari akibat perbedaan potensial air daun dengan udara kering; mendinginkan daun dan menarik aliran xilem.' },
+            { title: 'Gutasi (Tetes Air Hidatoda)', color: '#38bdf8', text: 'Pengeluaran air dalam bentuk tetes cairan melalui pori hidatoda di tepi daun saat malam/pagi lembap ketika transpirasi rendah tetapi tekanan akar positif tinggi.' }
+          ],
+          '5A': [
+            { title: 'Perbandingan Stele Dikotil vs Monokotil', color: '#e11d48', text: 'Akar Dikotil memiliki xilem berbentuk bintang (X) tepat di pusat tanpa empulur dengan floem di antara lengan bintang. Akar Monokotil memiliki empulur parenkim di pusat dikelilingi cincin xilem dan floem berseling.' },
+            { title: 'Jalur Apoplas & Pita Kaspari', color: '#38bdf8', text: 'Air bergerak bebas melalui ruang antarsel dan dinding sel berpori hingga terhenti oleh Pita Kaspari (lapisan suberin kedap air pada endodermis), memaksa air & mineral melewati seleksi membran plasma.' },
+            { title: 'Jalur Simplas', color: '#fbbf24', text: 'Air dan ion mineral bergerak dari satu sitoplasma ke sitoplasma sel berikutnya secara langsung melalui saluran plasmodesmata menuju perisikel dan xilem.' }
+          ],
+          '5B': opt === 'mikoriza' ? [
+            { title: 'Ektomikoriza & Arbuskula Endomikoriza', color: '#67e8f9', text: 'Hifa jamur membentuk selubung di luar akar (ektomikoriza) atau menembus dinding sel korteks membentuk struktur bercabang arbuskula (endomikoriza) untuk pertukaran nutrisi.' },
+            { title: 'Perluasan Serapan Fosfat & Air', color: '#38bdf8', text: 'Jaringan miselium jamur memperluas volume penjelajahan tanah hingga ratusan kali lipat untuk menyerap fosfat (PO4^3-) dan air, ditukar dengan gula dari tumbuhan.' }
+          ] : opt === 'rhizobium' ? [
+            { title: 'Infeksi Rambut Akar & Bintil Akar', color: '#fb7185', text: 'Bakteri Rhizobium masuk ke rambut akar legum melalui benang infeksi menuju korteks, merangsang pembelahan sel membentuk bintil akar.' },
+            { title: 'Fiksasi Nitrogen (Enzim Nitrogenase)', color: '#34d399', text: 'Di dalam bintil akar yang dilindungi leghemoglobin pengikat oksigen, bakteroid mengubah gas N2 atmosfer menjadi amonia (NH3) siap pakai bagi tumbuhan.' }
+          ] : [
+            { title: 'Pengikatan Kation pada Lempung Tanah', color: '#d97706', text: 'Partikel lempung dan humus tanah bermuatan negatif sehingga mengikat kation hara bermuatan positif (K+, Ca2+, Mg2+) agar tidak tercuci air hujan.' },
+            { title: 'Mekanisme Pertukaran Kation (H+)', color: '#f43f5e', text: 'Rambut akar memompa ion H+ hasil respirasi ke larutan tanah; ion H+ menggantikan posisi kation mineral pada permukaan lempung sehingga kation terbebas dan diserap akar.' }
+          ]
+        };
+
+        const list = notes[subId] || [];
+        return `
+          <div class="space-y-2">
+            ${list.map(item => `
+              <div class="p-3 rounded-xl bg-botanical-900/55 border border-white/5">
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background:${item.color}"></span>
+                  <h4 class="text-xs font-semibold text-ivory">${item.title}</h4>
+                </div>
+                <p class="text-[11.5px] text-ivory/75 leading-relaxed pl-4">${item.text}</p>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      startLoop() {
+        const tick = (now) => {
+          const rect = this.wrapper.getBoundingClientRect();
+          const w = Math.max(1, rect.width);
+          const h = Math.max(1, rect.height);
+          const timeSec = now * 0.001;
+
+          const sub = this.getCurrentSubView();
+
+          if (sub.isProcess && this.autoPlay && (now - this.lastStepAdvance > 4800)) {
+            this.nextStep();
+          }
+
+          const is3DActive = sub.mode === '3d' || (sub.mode === 'hybrid' && this.activeToggleOption === '3d');
+          let anchors = [];
+
+          if (is3DActive) {
+            anchors = this.threeMgr.renderFrame(w, h);
+          } else {
+            anchors = this.canvas2D.draw(sub.id, this.activeToggleOption, this.activeStep, timeSec, w, h);
+          }
+
+          this.labelMgr.render(anchors, w, h, this.selectedPartId);
+
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      window.app = new BioPlantApp();
+    });
+  </script>
+</body>
+</html>
